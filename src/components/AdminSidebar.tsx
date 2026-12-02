@@ -102,17 +102,6 @@ export default function AdminSidebar() {
   const { logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
 
-  // Publish the live sidebar width so the page content can reserve exactly
-  // that much room. Content previously used a hard-coded lg:ml-64 (256px)
-  // while the expanded sidebar is w-72 (288px) — a 32px overlap that clipped
-  // the left edge of every admin page.
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty("--ff-admin-sidebar", collapsed ? "80px" : "288px");
-    return () => {
-      root.style.removeProperty("--ff-admin-sidebar");
-    };
-  }, [collapsed]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [openSubMenus, setOpenSubMenus] = useState<Record<string, boolean>>({});
@@ -308,16 +297,19 @@ export default function AdminSidebar() {
       </aside>
 
       {/* Desktop sidebar */}
-      <aside className={`hidden lg:flex fixed inset-y-0 left-0 z-40 ${collapsed ? "w-20" : "w-72"} transition-all duration-300 bg-white border-r border-slate-200 flex-col`}>
+      {/* `sticky`, not `fixed`: a fixed sidebar floats OVER page content, which is
+          what clipped the left edge of every admin page. As a flex child it
+          reserves exactly its own width, so it can never overlap — and it tracks
+          the collapsed width automatically with no margin bookkeeping. */}
+      <aside className={`hidden lg:flex sticky top-0 h-screen z-40 shrink-0 ${collapsed ? "w-20" : "w-72"} transition-all duration-300 bg-white border-r border-slate-200 flex-col`}>
         {sidebarContent}
         <button onClick={() => setCollapsed(!collapsed)}
-          className="absolute -right-3 top-20 w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-50 shadow-sm z-50">
+          className="absolute right-1.5 top-20 w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-50 shadow-sm z-50">
           <ChevronLeft className={`w-3.5 h-3.5 transition-transform ${collapsed ? "rotate-180" : ""}`} />
         </button>
       </aside>
 
       {/* Spacer */}
-      <div className={`hidden lg:block flex-shrink-0 ${collapsed ? "w-20" : "w-72"} transition-all duration-300`} />
     </>
   );
 }

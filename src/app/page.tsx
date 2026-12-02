@@ -3,7 +3,6 @@ import { ArrowRight, Phone, Shield, CheckCircle, Clock, Headphones } from "lucid
 import type { Metadata } from "next";
 import HeroAnimated from "@/components/home/HeroAnimated";
 import ServiceMarquee from "@/components/home/ServiceMarquee";
-import StatsBand from "@/components/home/StatsBand";
 import ServiceGrid from "@/components/home/ServiceGrid";
 import HowItWorks from "@/components/home/HowItWorks";
 import ShowcaseRail from "@/components/home/ShowcaseRail";
@@ -22,11 +21,8 @@ export const metadata: Metadata = {
 // up on the homepage quickly without making every visit hit the database.
 export const revalidate = 60;
 
-/** Number of service lines — keep in sync with the tiles in ServiceGrid. */
-const SERVICE_LINES = 9;
-
 export default async function HomePage() {
-  // Real, admin-aware catalogue: hidden products are excluded, edits applied.
+  // Real, admin-aware catalogue: hidden products excluded, edits applied.
   const catalogue = await getCatalogue();
 
   return (
@@ -54,16 +50,6 @@ export default async function HomePage() {
               So we built one company that does it all properly.
             </p>
           </Reveal>
-
-          {/* Every figure below is real: counted from the live catalogue or the site itself. */}
-          <StatsBand
-            stats={[
-              { value: SERVICE_LINES, label: "Service lines" },
-              { value: catalogue.length, label: "Products in the marketplace" },
-              { value: categories.length, label: "Shopping categories" },
-              { value: 1, label: "Account for everything" },
-            ]}
-          />
         </div>
       </section>
 

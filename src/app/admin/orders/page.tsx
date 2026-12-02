@@ -126,7 +126,7 @@ export default function AdminOrdersPage() {
             <p className="text-slate-500 mt-2 max-w-sm mx-auto">When customers place orders from the marketplace, they&apos;ll appear here in real time.</p>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200/70 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200/70 overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-[11px] uppercase tracking-widest text-slate-500">
                 <tr>

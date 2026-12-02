@@ -43,7 +43,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       return (
         <div className="min-h-screen bg-[#eaeef5] flex">
           <AdminSidebar />
-          <div className="flex-1 min-w-0 lg:ml-[var(--ff-admin-sidebar,288px)]">{children}</div>
+          <div className="flex-1 min-w-0 ">{children}</div>
         </div>
       );
     }
@@ -65,7 +65,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-[#eaeef5] flex">
       <AdminSidebar />
-      <div className="flex-1 min-w-0 lg:ml-[var(--ff-admin-sidebar,288px)]">{children}</div>
+      <div className="flex-1 min-w-0 ">{children}</div>
     </div>
   );
 }
