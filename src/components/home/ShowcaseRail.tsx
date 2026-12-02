@@ -55,18 +55,18 @@ export default function ShowcaseRail({ products, categories }: { products: Produ
   };
 
   return (
-    <section className="py-20 bg-white border-t border-slate-100 overflow-hidden">
+    <section className="py-20 bg-white border-t border-[#DCCBB5] overflow-hidden">
       <div className="container mx-auto px-4">
         {/* Header */}
         <Reveal variant="fade-up" className="flex flex-wrap items-end justify-between gap-6 mb-9">
           <div>
-            <p className="text-amber-600 font-semibold text-xs uppercase tracking-[0.3em] mb-3">
+            <p className="text-[#A8794E] font-semibold text-xs uppercase tracking-[0.3em] mb-3">
               Marketplace picks
             </p>
-            <h2 className="text-3xl md:text-5xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-3xl md:text-5xl font-black text-[#3B241A] tracking-tight">
               Featured Products
             </h2>
-            <p className="text-slate-500 mt-3 max-w-xl text-base">
+            <p className="text-[#3B241A]/70 mt-3 max-w-xl text-base">
               Live catalogue prices and stock — add anything to your cart in one tap.
             </p>
           </div>
@@ -76,14 +76,14 @@ export default function ShowcaseRail({ products, categories }: { products: Produ
             <button
               onClick={() => scrollBy(-1)}
               aria-label="Scroll products left"
-              className="w-11 h-11 rounded-full border border-slate-200 grid place-items-center text-slate-600 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all active:scale-95"
+              className="w-11 h-11 rounded-full border border-[#DCCBB5] grid place-items-center text-[#3B241A]/75 hover:bg-[#3B241A] hover:text-[#F5EBDD] hover:border-[#3B241A] transition-all active:scale-95"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button
               onClick={() => scrollBy(1)}
               aria-label="Scroll products right"
-              className="w-11 h-11 rounded-full border border-slate-200 grid place-items-center text-slate-600 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all active:scale-95"
+              className="w-11 h-11 rounded-full border border-[#DCCBB5] grid place-items-center text-[#3B241A]/75 hover:bg-[#3B241A] hover:text-[#F5EBDD] hover:border-[#3B241A] transition-all active:scale-95"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -122,12 +122,12 @@ export default function ShowcaseRail({ products, categories }: { products: Produ
                 duration={0.7}
                 className="w-[248px] sm:w-[276px] shrink-0 snap-start"
               >
-                <article className="group relative h-full rounded-2xl bg-white border border-slate-200 overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_46px_-20px_rgba(15,23,42,0.32)] hover:border-slate-300">
+                <article className="group relative h-full rounded-2xl bg-white border border-[#DCCBB5] overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_46px_-20px_rgba(15,23,42,0.32)] hover:border-[#DCCBB5]">
                   {/* Image */}
                   <button
                     onClick={() => setQuick(p)}
                     aria-label={`Quick view ${p.name}`}
-                    className="relative block w-full aspect-square overflow-hidden bg-slate-100"
+                    className="relative block w-full aspect-square overflow-hidden bg-[#DCCBB5]/50"
                   >
                     {p.images?.[0] ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -138,24 +138,24 @@ export default function ShowcaseRail({ products, categories }: { products: Produ
                         className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.08]"
                       />
                     ) : (
-                      <div className="w-full h-full grid place-items-center text-slate-400 text-xs px-4 text-center">
+                      <div className="w-full h-full grid place-items-center text-[#3B241A]/50 text-xs px-4 text-center">
                         Image unavailable — upload in Admin
                       </div>
                     )}
 
                     {/* Hover veil + quick view prompt */}
-                    <span className="absolute inset-0 bg-slate-950/0 transition-colors duration-300 group-hover:bg-slate-950/35" />
-                    <span className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out bg-gradient-to-t from-slate-950/85 to-transparent p-3 flex items-center justify-center gap-1.5 text-white text-xs font-semibold">
+                    <span className="absolute inset-0 bg-[#3B241A]/0 transition-colors duration-300 group-hover:bg-[#3B241A]/45" />
+                    <span className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out bg-gradient-to-t from-[#3B241A]/85 to-transparent p-3 flex items-center justify-center gap-1.5 text-white text-xs font-semibold">
                       <Eye className="w-4 h-4" /> Quick view
                     </span>
 
                     {out && (
-                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-slate-900/90 text-white text-[11px] font-bold">
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-[#3B241A]/90 text-[#F5EBDD] text-[11px] font-bold">
                         Out of stock
                       </span>
                     )}
                     {!out && compare > price && (
-                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-bold">
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-[#3B241A] text-[#F5EBDD] text-[11px] font-bold">
                         -{Math.round(((compare - price) / compare) * 100)}%
                       </span>
                     )}
@@ -163,23 +163,23 @@ export default function ShowcaseRail({ products, categories }: { products: Produ
 
                   {/* Body */}
                   <div className="p-4">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-2">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                      <strong className="text-slate-800">{p.rating.toFixed(1)}</strong>
+                    <div className="flex items-center gap-1.5 text-xs text-[#3B241A]/70 mb-2">
+                      <Star className="w-3.5 h-3.5 text-[#A8794E] fill-[#A8794E]" />
+                      <strong className="text-[#3B241A]">{p.rating.toFixed(1)}</strong>
                       <span>({p.reviews})</span>
                     </div>
 
                     <Link
                       href={`/marketplace/${p.slug}`}
-                      className="block text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2 min-h-[42px] hover:text-blue-600 transition-colors"
+                      className="block text-[15px] font-semibold text-[#3B241A] leading-snug line-clamp-2 min-h-[42px] hover:text-[#A8794E] transition-colors"
                     >
                       {p.name}
                     </Link>
 
                     <div className="mt-2.5 flex items-baseline gap-2">
-                      <span className="font-black text-lg text-slate-900 tabular-nums">{ghs(price)}</span>
+                      <span className="font-black text-lg text-[#3B241A] tabular-nums">{ghs(price)}</span>
                       {compare > price && (
-                        <span className="text-sm text-slate-400 line-through tabular-nums">{ghs(compare)}</span>
+                        <span className="text-sm text-[#3B241A]/50 line-through tabular-nums">{ghs(compare)}</span>
                       )}
                     </div>
 
@@ -187,7 +187,7 @@ export default function ShowcaseRail({ products, categories }: { products: Produ
                       onClick={() => quickAdd(p)}
                       disabled={out}
                       className={`mt-3.5 w-full h-10 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed ${
-                        added ? "bg-emerald-600 text-white" : "bg-slate-900 text-white hover:bg-blue-600"
+                        added ? "bg-emerald-600 text-white" : "bg-[#3B241A] text-[#F5EBDD] hover:bg-[#A8794E]"
                       }`}
                     >
                       {added ? (
@@ -207,7 +207,7 @@ export default function ShowcaseRail({ products, categories }: { products: Produ
           })}
 
           {list.length === 0 && (
-            <div className="w-full py-16 text-center text-slate-500">
+            <div className="w-full py-16 text-center text-[#3B241A]/70">
               No products in this category yet.
             </div>
           )}
@@ -216,7 +216,7 @@ export default function ShowcaseRail({ products, categories }: { products: Produ
         <Reveal variant="fade-up" delay={0.1} className="mt-9 text-center">
           <Link
             href="/marketplace"
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-slate-900 text-white font-bold hover:bg-blue-700 transition-all hover:-translate-y-0.5 shadow-lg"
+            className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-[#3B241A] text-[#F5EBDD] font-bold hover:bg-[#A8794E] transition-all hover:-translate-y-0.5 shadow-lg"
           >
             Browse full marketplace <ArrowRightIcon />
           </Link>
@@ -246,8 +246,8 @@ function Chip({
       onClick={onClick}
       className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap border transition-all duration-200 active:scale-95 ${
         active
-          ? "bg-slate-900 text-white border-slate-900 shadow-md"
-          : "bg-white text-slate-600 border-slate-200 hover:border-slate-400 hover:text-slate-900"
+          ? "bg-[#3B241A] text-[#F5EBDD] border-[#3B241A] shadow-md"
+          : "bg-white text-[#3B241A]/75 border-[#DCCBB5] hover:border-[#A8794E] hover:text-[#3B241A]"
       }`}
     >
       {children}

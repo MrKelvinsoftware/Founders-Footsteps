@@ -39,8 +39,8 @@ const SERVICES: ServiceCard[] = [
     image: "/images/services/construction.jpg",
     size: "wide",
     icon: Home,
-    color: "#1e40af",
-    bg: "#eff6ff",
+    color: "#A8794E",
+    bg: "#F5EBDD",
     description: "New builds, renovations, roofing, and property sales.",
     features: ["New Home Construction", "Kitchen & Bathroom Renovation", "Property Sales & Rentals"],
   },
@@ -50,8 +50,8 @@ const SERVICES: ServiceCard[] = [
     image: "/images/services/car-rental.jpg",
     size: "std",
     icon: Car,
-    color: "#1d4ed8",
-    bg: "#eff6ff",
+    color: "#A8794E",
+    bg: "#F5EBDD",
     description: "Rent a car, buy a vehicle, or find genuine spare parts.",
     features: ["Short & Long-Term Rentals", "New & Used Vehicle Sales", "Genuine Spare Parts"],
   },
@@ -61,8 +61,8 @@ const SERVICES: ServiceCard[] = [
     image: "/images/services/catering.jpg",
     size: "std",
     icon: Utensils,
-    color: "#b45309",
-    bg: "#fffbeb",
+    color: "#A8794E",
+    bg: "#F5EBDD",
     description: "Full event planning and catering for any occasion.",
     features: ["Wedding & Private Events", "Corporate Events & Launches", "Custom Menus & Buffets"],
   },
@@ -72,8 +72,8 @@ const SERVICES: ServiceCard[] = [
     image: "/images/services/logistics.jpg",
     size: "std",
     icon: Truck,
-    color: "#065f46",
-    bg: "#ecfdf5",
+    color: "#A8794E",
+    bg: "#F5EBDD",
     description: "Shipping, warehousing, and delivery with real-time tracking.",
     features: ["International Freight", "Domestic Delivery", "Live Shipment Tracking"],
   },
@@ -83,8 +83,8 @@ const SERVICES: ServiceCard[] = [
     image: "/images/services/tech-repairs.jpg",
     size: "std",
     icon: Wrench,
-    color: "#5b21b6",
-    bg: "#f5f3ff",
+    color: "#A8794E",
+    bg: "#F5EBDD",
     description: "Device repairs, software development, and IT solutions.",
     features: ["Phone & Laptop Repairs", "Software Development", "Networking & IT Support"],
   },
@@ -94,8 +94,8 @@ const SERVICES: ServiceCard[] = [
     image: "/images/services/travel.jpg",
     size: "std",
     icon: Plane,
-    color: "#0e7490",
-    bg: "#ecfeff",
+    color: "#A8794E",
+    bg: "#F5EBDD",
     description: "Curated travel packages with flights, hotels, and guides.",
     features: ["Holiday & Group Packages", "Hotel & Flight Bookings", "Guided Tours"],
   },
@@ -105,8 +105,8 @@ const SERVICES: ServiceCard[] = [
     image: "/images/services/salon.jpg",
     size: "std",
     icon: Scissors,
-    color: "#86198f",
-    bg: "#fdf4ff",
+    color: "#A8794E",
+    bg: "#F5EBDD",
     description: "Professional salon services for all occasions.",
     features: ["Hair Styling & Braiding", "Spa & Nail Treatments", "Bridal Packages"],
   },
@@ -116,8 +116,8 @@ const SERVICES: ServiceCard[] = [
     image: "/images/services/graphic-design.jpg",
     size: "std",
     icon: Palette,
-    color: "#c2410c",
-    bg: "#fff7ed",
+    color: "#A8794E",
+    bg: "#F5EBDD",
     description: "Logos, branding, and design that makes you stand out.",
     features: ["Logo & Brand Identity", "Social Media Graphics", "Print & Packaging"],
   },
@@ -127,8 +127,8 @@ const SERVICES: ServiceCard[] = [
     image: "/images/services/marketplace.jpg",
     size: "banner",
     icon: ShoppingBag,
-    color: "#b91c1c",
-    bg: "#fef2f2",
+    color: "#A8794E",
+    bg: "#F5EBDD",
     description: "Phones, laptops, appliances, and more. Fast delivery.",
     features: ["Phones & Laptops", "Home Appliances & TVs", "Fast Delivery in Accra"],
     external: true,
@@ -212,11 +212,11 @@ function Tile({ s, index }: { s: ServiceCard; index: number }) {
       onPointerLeave={onLeave}
       className={`group relative isolate flex h-full flex-col justify-end overflow-hidden rounded-3xl
         ring-1 ring-black/5 ${HEIGHT[s.size]}
-        shadow-[0_16px_40px_-22px_rgba(15,23,42,0.55)]
+        shadow-[0_16px_40px_-22px_rgba(59,36,26,0.55)]
         transition-[transform,box-shadow] duration-300 ease-out will-change-transform
         [transform:perspective(1200px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))]
-        hover:shadow-[0_36px_70px_-28px_rgba(15,23,42,0.75)]
-        focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-500`}
+        hover:shadow-[0_36px_70px_-28px_rgba(59,36,26,0.75)]
+        focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A8794E]`}
     >
       {/* Photograph — decorative, hence empty alt. Below the fold → lazy. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -235,7 +235,7 @@ function Tile({ s, index }: { s: ServiceCard; index: number }) {
           the photograph is not buried under a flat wash. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-20 bg-[linear-gradient(to_top,rgba(2,6,23,0.96)_0%,rgba(2,6,23,0.86)_26%,rgba(2,6,23,0.44)_52%,rgba(2,6,23,0.05)_88%)]"
+        className="absolute inset-0 -z-20 bg-[linear-gradient(to_top,rgba(59,36,26,0.96)_0%,rgba(59,36,26,0.86)_26%,rgba(59,36,26,0.44)_52%,rgba(59,36,26,0.05)_88%)]"
       />
 
       {/* Cursor spotlight (decorative only) */}
@@ -252,7 +252,7 @@ function Tile({ s, index }: { s: ServiceCard; index: number }) {
       <span
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 z-10 h-[3px] origin-left scale-x-0 transition-transform duration-500 ease-out group-hover:scale-x-100"
-        style={{ background: `linear-gradient(90deg, ${s.color}, #fbbf24)` }}
+        style={{ background: `linear-gradient(90deg, ${s.color}, #A8794E)` }}
       />
 
       {/* ── Copy: normal flow, bottom-anchored, never absolutely positioned ── */}
@@ -261,7 +261,7 @@ function Tile({ s, index }: { s: ServiceCard; index: number }) {
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/30 backdrop-blur-sm transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
             <s.icon className="h-5 w-5 text-white" strokeWidth={2.1} />
           </span>
-          <span className="font-display text-xs font-black uppercase tracking-[0.28em] text-amber-300">
+          <span className="font-display text-xs font-black uppercase tracking-[0.28em] text-[#DCCBB5]">
             {String(index + 1).padStart(2, "0")}
           </span>
         </div>
@@ -287,7 +287,7 @@ function Tile({ s, index }: { s: ServiceCard; index: number }) {
           ))}
         </ul>
 
-        <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-amber-300 transition-all duration-300 group-hover:gap-3">
+        <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#DCCBB5] transition-all duration-300 group-hover:gap-3">
           {s.external ? "Shop the marketplace" : "Explore service"}
           <ArrowRight className="h-4 w-4" />
         </span>

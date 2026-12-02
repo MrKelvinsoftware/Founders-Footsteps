@@ -86,7 +86,7 @@ export default function HeroAnimated() {
   return (
     <section
       ref={root}
-      className="relative min-h-[720px] md:min-h-[820px] flex items-center overflow-hidden bg-slate-950"
+      className="relative min-h-[720px] md:min-h-[820px] flex items-center overflow-hidden bg-[#3B241A]"
     >
       {/* Parallax backdrop */}
       <div
@@ -95,9 +95,9 @@ export default function HeroAnimated() {
         style={{ backgroundImage: "url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1920&q=80')" }}
       />
       {/* Layered overlays for depth */}
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-900/55 to-slate-950/95" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(245,185,66,0.16),transparent_58%)]" />
-      <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#3B241A]/85 via-[#3B241A]/55 to-[#3B241A]/95" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(168,121,78,0.26),transparent_58%)]" />
+      <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-[#A8794E] to-transparent" />
 
       {/* Drifting light orbs + faint grid, for depth (decorative; CSS-only) */}
       <div aria-hidden="true" className="ff-orb ff-orb-a" />
@@ -111,13 +111,13 @@ export default function HeroAnimated() {
         <div className="max-w-3xl mx-auto text-center">
           <div
             data-hero="badge"
-            className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2 text-white/90 text-sm mb-8"
+            className="inline-flex items-center gap-2 bg-[#F5EBDD]/10 backdrop-blur-sm border border-[#DCCBB5]/40 rounded-full px-5 py-2 text-[#F5EBDD]/90 text-sm mb-8"
           >
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#F5EBDD] animate-pulse" />
             One trusted brand for every service you need
           </div>
 
-          <h1 className="text-5xl md:text-7xl font-black text-white mb-6 leading-[1.05] tracking-tight">
+          <h1 className="text-5xl md:text-7xl font-black text-[#F5EBDD] mb-6 leading-[1.05] tracking-tight">
             <span data-hero="line" className="block">
               Build. Travel. Look Good.{" "}
               <br className="sm:hidden" />
@@ -127,7 +127,7 @@ export default function HeroAnimated() {
             </span>
           </h1>
 
-          <p data-hero="copy" className="text-lg md:text-xl text-white/75 mb-10 max-w-2xl mx-auto leading-relaxed">
+          <p data-hero="copy" className="text-lg md:text-xl text-[#F5EBDD]/75 mb-10 max-w-2xl mx-auto leading-relaxed">
             Founders &amp; Footsteps brings construction, car rental, catering, travel,
             logistics, tech repairs, salon, and shopping under one roof — one team, not eight.
           </p>
@@ -136,7 +136,7 @@ export default function HeroAnimated() {
             <Link
               data-hero="cta"
               href="/marketplace"
-              className="group inline-flex items-center gap-2.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-black px-8 py-4 rounded-full transition-all duration-300 shadow-lg shadow-amber-400/30 hover:shadow-amber-400/50 hover:-translate-y-0.5 text-base"
+              className="group inline-flex items-center gap-2.5 bg-[#F5EBDD] hover:bg-[#DCCBB5] text-[#3B241A] font-black px-8 py-4 rounded-full transition-all duration-300 shadow-lg shadow-[#3B241A]/30 hover:shadow-[#3B241A]/40 hover:-translate-y-0.5 text-base"
             >
               <ShoppingBag className="w-5 h-5" /> Shop Marketplace
             </Link>
@@ -144,16 +144,16 @@ export default function HeroAnimated() {
               <RequestQuoteModal
                 topic="General Inquiry"
                 buttonLabel="Get a Free Quote"
-                className="inline-flex items-center gap-2.5 bg-white hover:bg-slate-100 text-slate-900 font-black px-8 py-4 rounded-full transition-all duration-300 shadow-lg hover:-translate-y-0.5 text-base"
+                className="inline-flex items-center gap-2.5 bg-white hover:bg-[#DCCBB5] text-[#3B241A] font-black px-8 py-4 rounded-full transition-all duration-300 shadow-lg hover:-translate-y-0.5 text-base"
                 variant="outline"
               />
             </div>
           </div>
 
-          <div data-hero="trust" className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-white/60">
+          <div data-hero="trust" className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-[#F5EBDD]/60">
             {TRUST.map((t) => (
               <span key={t} className="flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-amber-400/80" /> {t}
+                <CheckCircle className="w-4 h-4 text-[#DCCBB5]/80" /> {t}
               </span>
             ))}
           </div>
@@ -161,9 +161,9 @@ export default function HeroAnimated() {
       </div>
 
       {/* Scroll cue */}
-      <div className="absolute bottom-7 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 text-white/45">
+      <div className="absolute bottom-7 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 text-[#F5EBDD]/45">
         <span className="text-[10px] uppercase tracking-[0.3em]">Scroll</span>
-        <span className="w-px h-9 bg-gradient-to-b from-amber-400/80 to-transparent" />
+        <span className="w-px h-9 bg-gradient-to-b from-[#DCCBB5]/80 to-transparent" />
       </div>
     </section>
   );

@@ -27,7 +27,7 @@ type Props = {
 export default function ParticleSilhouette({
   className = "",
   density = 1,
-  color = "#f5b942",
+  color = "#DCCBB5",
 }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);

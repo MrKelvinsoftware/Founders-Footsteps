@@ -182,7 +182,7 @@ export default function ProductQuickView({ product, open, onClose }: Props) {
             </h2>
             <div className="flex items-center gap-3 mt-2 text-sm text-slate-500">
               <span className="flex items-center gap-1">
-                <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                <Star className="w-4 h-4 text-amber-400 fill-[#A8794E]" />
                 <strong className="text-slate-800">{product.rating.toFixed(1)}</strong>
                 <span>({product.reviews})</span>
               </span>

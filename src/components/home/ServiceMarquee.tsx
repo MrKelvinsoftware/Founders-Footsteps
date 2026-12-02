@@ -25,17 +25,17 @@ export default function ServiceMarquee() {
   return (
     <div
       aria-hidden="true"
-      className="ff-marquee relative overflow-hidden bg-amber-400 py-4 border-y border-amber-500/40
+      className="ff-marquee relative overflow-hidden bg-[#DCCBB5] py-4 border-y border-[#A8794E]/30
         [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]"
     >
       <div className="ff-marquee-track flex w-max items-center gap-9">
         {row.map((it, i) => (
           <span key={i} className="flex items-center gap-9">
-            <span className="flex items-center gap-2.5 text-[13px] font-extrabold uppercase tracking-[0.2em] text-slate-900">
+            <span className="flex items-center gap-2.5 text-[13px] font-extrabold uppercase tracking-[0.2em] text-[#3B241A]">
               <it.icon className="h-4 w-4" strokeWidth={2.4} />
               {it.label}
             </span>
-            <span className="text-slate-900/40 text-xs">◆</span>
+            <span className="text-[#3B241A]/40 text-xs">◆</span>
           </span>
         ))}
       </div>
