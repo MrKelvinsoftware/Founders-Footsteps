@@ -108,33 +108,40 @@ export default function Navigation() {
       <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-white/95 backdrop-blur-lg shadow-lg" : "bg-transparent"}`}>
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2 flex-shrink-0">
+            <Link href="/" className="flex items-center gap-2 flex-shrink-0" key={branding.logo || branding.logoMark || "default"}>
+              {/* Priority: full logo → show alone | logoMark → show with name | neither → initial with name */}
               {branding.logo ? (
-                /* Full logo uploaded → show it alone, no duplicate */
                 <img
                   src={branding.logo}
                   alt={branding.brandName || "Founders & Footsteps"}
                   className={`h-9 max-w-[180px] object-contain ${isScrolled ? "" : "brightness-0 invert"}`}
                 />
+              ) : branding.logoMark ? (
+                <>
+                  <img
+                    src={branding.logoMark}
+                    alt={branding.brandName || "Founders & Footsteps"}
+                    className="w-9 h-9 rounded-lg object-cover flex-shrink-0"
+                  />
+                  <div className="hidden sm:block min-w-0">
+                    <p className={`text-sm font-bold leading-none truncate ${isScrolled ? "text-slate-900" : "text-white"}`}>
+                      {branding.brandName || "Founders & Footsteps"}
+                    </p>
+                    {branding.tagline && (
+                      <p className={`text-[10px] uppercase tracking-widest mt-0.5 truncate ${isScrolled ? "text-slate-500" : "text-white/70"}`}>
+                        {branding.tagline}
+                      </p>
+                    )}
+                  </div>
+                </>
               ) : (
                 <>
-                  {/* Logo mark icon */}
-                  {branding.logoMark ? (
-                    <img
-                      src={branding.logoMark}
-                      alt={branding.brandName || "Founders & Footsteps"}
-                      className="w-9 h-9 rounded-lg object-cover flex-shrink-0"
-                    />
-                  ) : (
-                    /* No logo at all — show brand initial in a coloured square */
-                    <div
-                      className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-base text-white flex-shrink-0"
-                      style={{ backgroundColor: branding.brandColor || "#2563eb" }}
-                    >
-                      {(branding.brandName || "F&F").charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  {/* Brand name text beside the icon */}
+                  <div
+                    className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-base text-white flex-shrink-0"
+                    style={{ backgroundColor: branding.brandColor || "#2563eb" }}
+                  >
+                    {(branding.brandName || "F").charAt(0).toUpperCase()}
+                  </div>
                   <div className="hidden sm:block min-w-0">
                     <p className={`text-sm font-bold leading-none truncate ${isScrolled ? "text-slate-900" : "text-white"}`}>
                       {branding.brandName || "Founders & Footsteps"}

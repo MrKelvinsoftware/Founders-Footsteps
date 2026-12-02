@@ -351,11 +351,13 @@ export default function MarketplaceClient({
       </div>
 
       {/* ── Body ─────────────────────────────────────────────────── */}
-      <div className="container mx-auto px-4 py-10 grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8 items-start">
+      <div className="container mx-auto px-4 py-10 grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8 overflow-hidden">
 
-        {/* Desktop sidebar */}
-        <aside className="hidden lg:block lg:sticky lg:top-36 lg:self-start">
-          <SidebarContent />
+        {/* Desktop sidebar — sticky, does NOT scroll with page */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-20 max-h-[calc(100vh-5rem)] overflow-y-auto scrollbar-hide">
+            <SidebarContent />
+          </div>
         </aside>
 
         {/* Mobile filter button */}

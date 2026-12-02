@@ -110,22 +110,37 @@ export default function AdminBrandingPage() {
             <Palette className="w-5 h-5" /> Brand Identity
           </h2>
 
+          {/* Logo rule explanation */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 text-sm text-blue-800">
+            <strong>Logo display rule:</strong> If you upload a <em>Full Logo</em>, it shows alone in the nav (no icon beside it). If you upload only a <em>Logo Mark</em>, it shows with your brand name. Upload only one of the two to avoid duplicates — or leave both empty to show your brand initial.
+          </div>
+
           <div className="grid md:grid-cols-2 gap-6">
             <div>
               <ImageUpload
                 value={data.logo}
                 onChange={(url) => setData({ ...data, logo: url })}
-                label="Full Logo"
-                hint="Main logo displayed in navigation. Recommended: 200×50px transparent PNG"
+                label="Full Logo (use this OR Logo Mark — not both)"
+                hint="Rectangular logo shown alone in nav. Recommended: 200×50px transparent PNG"
               />
+              {data.logo && (
+                <button onClick={() => setData({ ...data, logo: "" })} className="mt-2 text-xs text-red-500 hover:text-red-700 underline">
+                  Clear Full Logo
+                </button>
+              )}
             </div>
             <div>
               <ImageUpload
                 value={data.logoMark}
                 onChange={(url) => setData({ ...data, logoMark: url })}
-                label="Logo Mark / Icon"
-                hint="Square icon used in the nav bar and favicon. 100×100px"
+                label="Logo Mark / Icon (only used if no Full Logo)"
+                hint="Square icon shown with brand name text. 100×100px"
               />
+              {data.logoMark && (
+                <button onClick={() => setData({ ...data, logoMark: "" })} className="mt-2 text-xs text-red-500 hover:text-red-700 underline">
+                  Clear Logo Mark
+                </button>
+              )}
             </div>
           </div>
 
