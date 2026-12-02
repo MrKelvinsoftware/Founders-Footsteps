@@ -1,293 +1,263 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, X, ShoppingCart, ChevronDown, LogOut, LayoutDashboard, Home, Car, Utensils, Plane, Scissors, Truck, Wrench, ShoppingBag, Inbox, Palette, Heart } from "lucide-react";
+import {
+  Menu, X, ShoppingCart, ChevronDown, LogOut, LayoutDashboard,
+  Home, Car, Utensils, Plane, Scissors, Truck, Wrench, ShoppingBag,
+  Inbox, Palette, Heart, User,
+} from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { getCartCount, getWishlist, CART_EVENT, WISHLIST_EVENT } from "@/lib/cartStorage";
 
-const serviceLinks = [
-  { name: "Construction", slug: "/services/construction", icon: Home, color: "#64748b" },
-  { name: "Car Services", slug: "/services/car-rental", icon: Car, color: "#2563eb" },
-  { name: "Catering & Events", slug: "/services/catering-events", icon: Utensils, color: "#d97706" },
-  { name: "Travel & Trips", slug: "/services/travel-trips", icon: Plane, color: "#0891b2" },
-  { name: "Salon & Beauty", slug: "/services/salon-beauty", icon: Scissors, color: "#c026d3" },
-  { name: "Logistics", slug: "/services/logistics", icon: Truck, color: "#059669" },
-  { name: "Tech Repairs", slug: "/services/tech-repairs", icon: Wrench, color: "#7c3aed" },
-  { name: "Graphic Design", slug: "/services/graphic-design", icon: Palette, color: "#f97316" },
-  { name: "Marketplace", slug: "/marketplace", icon: ShoppingBag, color: "#ef4444" },
-];
+type BrandingData = {
+  logo?: string;
+  logoMark?: string;
+  brandName?: string;
+  tagline?: string;
+  brandColor?: string;
+};
 
-type BrandingData = { logo?: string; logoMark?: string; brandName?: string; tagline?: string; brandColor?: string };
+const serviceLinks = [
+  { name: "Construction",      slug: "/services/construction",    icon: Home,       color: "#64748b" },
+  { name: "Car Services",      slug: "/services/car-rental",      icon: Car,        color: "#2563eb" },
+  { name: "Catering & Events", slug: "/services/catering-events", icon: Utensils,   color: "#d97706" },
+  { name: "Travel & Trips",    slug: "/services/travel-trips",    icon: Plane,      color: "#0891b2" },
+  { name: "Salon & Beauty",    slug: "/services/salon-beauty",    icon: Scissors,   color: "#c026d3" },
+  { name: "Logistics",         slug: "/services/logistics",       icon: Truck,      color: "#059669" },
+  { name: "Tech Repairs",      slug: "/services/tech-repairs",    icon: Wrench,     color: "#7c3aed" },
+  { name: "Graphic Design",    slug: "/services/graphic-design",  icon: Palette,    color: "#f97316" },
+  { name: "Marketplace",       slug: "/marketplace",              icon: ShoppingBag, color: "#ef4444" },
+];
 
 export default function Navigation() {
   const router = useRouter();
   const { user, logout, isAdmin } = useAuth();
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [unreadInbox, setUnreadInbox] = useState(0);
+  const [userOpen, setUserOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [wishlistCount, setWishlistCount] = useState(0);
+  const [unreadInbox, setUnreadInbox] = useState(0);
   const [branding, setBranding] = useState<BrandingData>({});
   const servicesRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
 
-  // Load branding from server then localStorage
   useEffect(() => {
-    // First try localStorage for instant display
-    try {
-      const stored = localStorage.getItem("ff_branding");
-      if (stored) setBranding(JSON.parse(stored));
-    } catch { /* ignore */ }
-    
-    // Then fetch from server for latest data
-    fetch("/api/admin/branding")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.ok && data.data) {
-          setBranding(data.data);
-          localStorage.setItem("ff_branding", JSON.stringify(data.data));
-        }
-      })
-      .catch(() => {});
+    // Load branding
+    try { const c = localStorage.getItem("ff_branding"); if (c) setBranding(JSON.parse(c)); } catch { /* ignore */ }
+    fetch("/api/admin/branding").then(r => r.json()).then(d => { if (d.ok && d.data) { setBranding(d.data); try { localStorage.setItem("ff_branding", JSON.stringify(d.data)); } catch { /* ignore */ } } }).catch(() => {});
+
+    // Scroll
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", onScroll);
+    onScroll();
+
+    // Cart / wishlist badges
+    const syncCart = () => setCartCount(getCartCount());
+    const syncWishlist = () => setWishlistCount(getWishlist().length);
+    syncCart(); syncWishlist();
+    window.addEventListener(CART_EVENT, syncCart);
+    window.addEventListener(WISHLIST_EVENT, syncWishlist);
+    window.addEventListener("storage", (e) => { if (e.key === "ff_cart") syncCart(); if (e.key === "ff_wishlist") syncWishlist(); });
+
+    // Close dropdowns on outside click
+    const onClick = (e: MouseEvent) => {
+      if (servicesRef.current && !servicesRef.current.contains(e.target as Node)) setServicesOpen(false);
+      if (userRef.current && !userRef.current.contains(e.target as Node)) setUserOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener(CART_EVENT, syncCart);
+      window.removeEventListener(WISHLIST_EVENT, syncWishlist);
+      document.removeEventListener("mousedown", onClick);
+    };
   }, []);
-  
-  // Fetch unread inbox count
+
   useEffect(() => {
     if (user) {
-      fetch("/api/inbox?count=true")
-        .then((res) => res.json())
-        .then((data) => setUnreadInbox(data.unreadCount || 0))
-        .catch(() => {});
+      fetch("/api/inbox?count=true").then(r => r.json()).then(d => setUnreadInbox(d.unreadCount || 0)).catch(() => {});
     }
   }, [user]);
 
-  // Cart & wishlist badges — update live when items change anywhere in the app
-  useEffect(() => {
-    const syncCart = () => setCartCount(getCartCount());
-    const syncWishlist = () => setWishlistCount(getWishlist().length);
-    syncCart();
-    syncWishlist();
-    window.addEventListener(CART_EVENT, syncCart);
-    window.addEventListener(WISHLIST_EVENT, syncWishlist);
-    // Also sync on storage events (other tabs)
-    window.addEventListener("storage", (e) => {
-      if (e.key === "ff_cart") syncCart();
-      if (e.key === "ff_wishlist") syncWishlist();
-    });
-    return () => {
-      window.removeEventListener(CART_EVENT, syncCart);
-      window.removeEventListener(WISHLIST_EVENT, syncWishlist);
-    };
-  }, []);
+  useEffect(() => { setMobileOpen(false); setServicesOpen(false); setUserOpen(false); }, [router]);
 
-  useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const handleLogout = useCallback(() => { logout(); setUserOpen(false); setMobileOpen(false); router.push("/"); }, [logout, router]);
 
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      if (servicesRef.current && !servicesRef.current.contains(e.target as Node)) setServicesOpen(false);
-      if (userRef.current && !userRef.current.contains(e.target as Node)) setUserMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, []);
+  // ── Logo rendering ────────────────────────────────────────────────────────
+  const logoEl = branding.logo ? (
+    <img src={branding.logo} alt={branding.brandName || "Founders & Footsteps"} className={`h-8 max-w-[160px] object-contain transition-all ${scrolled ? "" : "brightness-0 invert"}`} />
+  ) : branding.logoMark ? (
+    <div className="flex items-center gap-2.5">
+      <img src={branding.logoMark} alt="" className="w-8 h-8 rounded-lg object-cover" />
+      <span className={`font-bold text-sm hidden sm:block transition-colors ${scrolled ? "text-slate-900" : "text-white"}`}>{branding.brandName || "Founders & Footsteps"}</span>
+    </div>
+  ) : (
+    <div className="flex items-center gap-2.5">
+      <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white text-sm" style={{ backgroundColor: branding.brandColor || "#2563eb" }}>
+        {(branding.brandName || "F").charAt(0).toUpperCase()}
+      </div>
+      <span className={`font-bold text-sm hidden sm:block transition-colors ${scrolled ? "text-slate-900" : "text-white"}`}>{branding.brandName || "Founders & Footsteps"}</span>
+    </div>
+  );
 
-  const closeMobile = () => setMobileOpen(false);
-  const handleLogout = () => { logout(); setUserMenuOpen(false); closeMobile(); router.push("/"); };
-  const navLinkClass = `px-4 py-2 rounded-lg font-medium transition-colors ${isScrolled ? "text-slate-700 hover:bg-slate-100" : "text-white/90 hover:bg-white/10"}`;
+  const linkCls = `text-sm font-medium transition-colors ${scrolled ? "text-slate-700 hover:text-slate-900" : "text-white/80 hover:text-white"}`;
+  const iconBtnCls = `relative p-2 rounded-lg transition-colors ${scrolled ? "text-slate-600 hover:bg-slate-100" : "text-white/80 hover:bg-white/10"}`;
 
   return (
     <>
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-white/95 backdrop-blur-lg shadow-lg" : "bg-transparent"}`}>
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2 flex-shrink-0" key={branding.logo || branding.logoMark || "default"}>
-              {/* Priority: full logo → show alone | logoMark → show with name | neither → initial with name */}
-              {branding.logo ? (
-                <img
-                  src={branding.logo}
-                  alt={branding.brandName || "Founders & Footsteps"}
-                  className={`h-9 max-w-[180px] object-contain ${isScrolled ? "" : "brightness-0 invert"}`}
-                />
-              ) : branding.logoMark ? (
-                <>
-                  <img
-                    src={branding.logoMark}
-                    alt={branding.brandName || "Founders & Footsteps"}
-                    className="w-9 h-9 rounded-lg object-cover flex-shrink-0"
-                  />
-                  <div className="hidden sm:block min-w-0">
-                    <p className={`text-sm font-bold leading-none truncate ${isScrolled ? "text-slate-900" : "text-white"}`}>
-                      {branding.brandName || "Founders & Footsteps"}
-                    </p>
-                    {branding.tagline && (
-                      <p className={`text-[10px] uppercase tracking-widest mt-0.5 truncate ${isScrolled ? "text-slate-500" : "text-white/70"}`}>
-                        {branding.tagline}
-                      </p>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-base text-white flex-shrink-0"
-                    style={{ backgroundColor: branding.brandColor || "#2563eb" }}
-                  >
-                    {(branding.brandName || "F").charAt(0).toUpperCase()}
-                  </div>
-                  <div className="hidden sm:block min-w-0">
-                    <p className={`text-sm font-bold leading-none truncate ${isScrolled ? "text-slate-900" : "text-white"}`}>
-                      {branding.brandName || "Founders & Footsteps"}
-                    </p>
-                    {branding.tagline && (
-                      <p className={`text-[10px] uppercase tracking-widest mt-0.5 truncate ${isScrolled ? "text-slate-500" : "text-white/70"}`}>
-                        {branding.tagline}
-                      </p>
-                    )}
-                  </div>
-                </>
+      <nav className={`fixed top-0 inset-x-0 z-50 transition-all duration-200 ${scrolled ? "bg-white shadow-sm border-b border-slate-100" : "bg-transparent"}`}>
+        <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
+
+          {/* Logo */}
+          <Link href="/" className="flex-shrink-0">{logoEl}</Link>
+
+          {/* Desktop nav */}
+          <div className="hidden lg:flex items-center gap-1">
+            <Link href="/" className={`${linkCls} px-3 py-2 rounded-lg`}>Home</Link>
+
+            {/* Services dropdown */}
+            <div className="relative" ref={servicesRef}>
+              <button
+                onClick={() => setServicesOpen(!servicesOpen)}
+                className={`${linkCls} px-3 py-2 rounded-lg flex items-center gap-1`}
+              >
+                Services <ChevronDown className={`w-3.5 h-3.5 transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
+              </button>
+              {servicesOpen && (
+                <div className="absolute top-full left-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl shadow-slate-200/80 border border-slate-100 p-3 grid grid-cols-1 gap-0.5">
+                  {serviceLinks.map((s) => (
+                    <Link
+                      key={s.slug}
+                      href={s.slug}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-colors group"
+                    >
+                      <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: `${s.color}18` }}>
+                        <s.icon className="w-3.5 h-3.5" style={{ color: s.color }} />
+                      </div>
+                      <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900">{s.name}</span>
+                    </Link>
+                  ))}
+                </div>
               )}
+            </div>
+
+            <Link href="/marketplace" className={`${linkCls} px-3 py-2 rounded-lg`}>Marketplace</Link>
+            <Link href="/about" className={`${linkCls} px-3 py-2 rounded-lg`}>About</Link>
+            <Link href="/contact" className={`${linkCls} px-3 py-2 rounded-lg`}>Contact</Link>
+          </div>
+
+          {/* Right icons */}
+          <div className="flex items-center gap-1">
+            {/* Inbox */}
+            {user && (
+              <Link href="/inbox" className={iconBtnCls}>
+                <Inbox className="w-5 h-5" />
+                {unreadInbox > 0 && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">{unreadInbox > 9 ? "9+" : unreadInbox}</span>}
+              </Link>
+            )}
+
+            {/* Wishlist */}
+            <Link href="/favorites" className={iconBtnCls}>
+              <Heart className="w-5 h-5" />
+              {wishlistCount > 0 && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-pink-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">{wishlistCount > 9 ? "9+" : wishlistCount}</span>}
             </Link>
-            <div className="hidden lg:flex items-center gap-1">
-              <Link href="/" className={navLinkClass}>Home</Link>
-              <div className="relative" ref={servicesRef}>
-                <button onClick={() => setServicesOpen(!servicesOpen)} className={`${navLinkClass} flex items-center gap-1`}>Services <ChevronDown className="w-4 h-4" /></button>
-                {servicesOpen && (
-                  <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl p-4 animate-slide-up">
-                    <div className="grid grid-cols-2 gap-2">
-                      {serviceLinks.map((s) => (
-                        <Link key={s.slug} href={s.slug} className="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 transition-colors" onClick={() => setServicesOpen(false)}>
-                          <span className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: `${s.color}15`, color: s.color }}><s.icon className="w-4 h-4" /></span>
-                          <span className="text-sm font-medium text-slate-700">{s.name}</span>
-                        </Link>
-                      ))}
+
+            {/* Cart */}
+            <Link href="/cart" className={iconBtnCls}>
+              <ShoppingCart className="w-5 h-5" />
+              {cartCount > 0 && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-amber-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">{cartCount > 9 ? "9+" : cartCount}</span>}
+            </Link>
+
+            {/* User */}
+            {user ? (
+              <div className="relative hidden lg:block" ref={userRef}>
+                <button onClick={() => setUserOpen(!userOpen)} className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors ${scrolled ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/10 text-white hover:bg-white/20"}`}>
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">{user.firstName?.charAt(0)}</div>
+                  <span className="text-sm font-medium hidden xl:block">{user.firstName}</span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+                {userOpen && (
+                  <div className="absolute top-full right-0 mt-2 w-52 bg-white rounded-2xl shadow-2xl shadow-slate-200/80 border border-slate-100 py-2">
+                    <div className="px-4 py-2.5 border-b border-slate-100 mb-1">
+                      <p className="font-semibold text-slate-900 text-sm">{user.firstName} {user.lastName}</p>
+                      <p className="text-xs text-slate-400 truncate">{user.email}</p>
+                    </div>
+                    {isAdmin && <Link href="/admin" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-blue-600 hover:bg-blue-50 transition-colors" onClick={() => setUserOpen(false)}><LayoutDashboard className="w-4 h-4" /> Admin Portal</Link>}
+                    <Link href="/account" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors" onClick={() => setUserOpen(false)}><User className="w-4 h-4" /> My Account</Link>
+                    <Link href="/inbox" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors" onClick={() => setUserOpen(false)}><Inbox className="w-4 h-4" /> Inbox {unreadInbox > 0 && <span className="ml-auto text-xs bg-red-100 text-red-600 rounded-full px-1.5">{unreadInbox}</span>}</Link>
+                    <div className="border-t border-slate-100 mt-1 pt-1">
+                      <button onClick={handleLogout} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"><LogOut className="w-4 h-4" /> Sign Out</button>
                     </div>
                   </div>
                 )}
               </div>
-              <Link href="/marketplace" className={navLinkClass}>Marketplace</Link>
-              <Link href="/track" className={navLinkClass}>Track Shipment</Link>
-              <Link href="/about" className={navLinkClass}>About</Link>
-              <Link href="/contact" className={navLinkClass}>Contact</Link>
-            </div>
-            <div className="flex items-center gap-2">
-              {user && (
-                <Link href="/inbox" className={`relative p-2 rounded-lg transition-colors ${isScrolled ? "text-slate-700 hover:bg-slate-100" : "text-white/90 hover:bg-white/10"}`}>
-                  <Inbox className="w-5 h-5" />
-                  {unreadInbox > 0 && (
-                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                      {unreadInbox > 9 ? "9+" : unreadInbox}
-                    </span>
-                  )}
-                </Link>
-              )}
-              <Link href="/favorites" className={`relative p-2 rounded-lg transition-colors ${isScrolled ? "text-slate-700 hover:bg-slate-100" : "text-white/90 hover:bg-white/10"}`}>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
-                {wishlistCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-pink-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {wishlistCount > 9 ? "9+" : wishlistCount}
-                  </span>
-                )}
+            ) : (
+              <Link href="/auth/signin" className={`hidden lg:flex items-center px-5 py-2 rounded-full text-sm font-semibold transition-colors ${scrolled ? "bg-slate-900 text-white hover:bg-blue-600" : "bg-white text-slate-900 hover:bg-amber-400"}`}>
+                Sign In
               </Link>
-              <Link href="/cart" className={`relative p-2 rounded-lg transition-colors ${isScrolled ? "text-slate-700 hover:bg-slate-100" : "text-white/90 hover:bg-white/10"}`}>
-                <ShoppingCart className="w-5 h-5" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-orange-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {cartCount > 9 ? "9+" : cartCount}
-                  </span>
-                )}
-              </Link>
-              {user ? (
-                <div className="relative" ref={userRef}>
-                  <button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors ${isScrolled ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/10 text-white hover:bg-white/20"}`}>
-                    <div className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">{user.firstName?.charAt(0)}</div>
-                    <span className="hidden xl:inline text-sm font-medium">{user.firstName}</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
-                  {userMenuOpen && (
-                    <div className="absolute top-full right-0 mt-2 w-56 bg-white rounded-xl shadow-2xl py-2 animate-slide-up">
-                      <div className="px-4 py-3 border-b border-slate-100">
-                        <p className="font-semibold text-slate-900 text-sm">{user.firstName} {user.lastName}</p>
-                        <p className="text-xs text-slate-500 truncate">{user.email}</p>
-                      </div>
-                      {isAdmin && <Link href="/admin" className="flex items-center gap-3 px-4 py-2.5 text-sm text-blue-600 hover:bg-blue-50" onClick={() => setUserMenuOpen(false)}><LayoutDashboard className="w-4 h-4" /> Admin Portal</Link>}
-                      <Link href="/account" className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50" onClick={() => setUserMenuOpen(false)}><Home className="w-4 h-4" /> My Account</Link>
-                      <Link href="/inbox" className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50" onClick={() => setUserMenuOpen(false)}>
-                        <Inbox className="w-4 h-4" /> 
-                        Inbox
-                        {unreadInbox > 0 && <span className="ml-auto px-2 py-0.5 text-xs bg-red-100 text-red-600 rounded-full">{unreadInbox}</span>}
-                      </Link>
-                      <Link href="/favorites" className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50" onClick={() => setUserMenuOpen(false)}>
-                        <Heart className="w-4 h-4" /> Favorites
-                      </Link>
-                      <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"><LogOut className="w-4 h-4" /> Sign Out</button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <Link href="/auth/signin" className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${isScrolled ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white text-slate-900 hover:bg-slate-100"}`}>Sign In</Link>
-              )}
-              <button onClick={() => setMobileOpen(!mobileOpen)} className={`lg:hidden p-2 rounded-lg transition-colors ${isScrolled ? "text-slate-700 hover:bg-slate-100" : "text-white/90 hover:bg-white/10"}`} aria-label="Menu">
-                {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-              </button>
-            </div>
+            )}
+
+            {/* Mobile hamburger */}
+            <button onClick={() => setMobileOpen(!mobileOpen)} className={`lg:hidden p-2 rounded-lg transition-colors ${scrolled ? "text-slate-700 hover:bg-slate-100" : "text-white/90 hover:bg-white/10"}`} aria-label="Menu">
+              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
       </nav>
+
+      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={closeMobile} />
-          <div className="absolute top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-xl overflow-y-auto animate-slide-up">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+          <div className="absolute inset-0 bg-slate-900/60" onClick={() => setMobileOpen(false)} />
+          <div className="absolute top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-2xl overflow-y-auto">
+            {/* Drawer header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                {branding.logoMark ? (
-                  <img src={branding.logoMark} alt={branding.brandName || "Logo"} className="w-8 h-8 rounded-lg object-cover" />
-                ) : (
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm text-white" style={{ backgroundColor: branding.brandColor || "#2563eb" }}>
-                    {(branding.brandName || "F").charAt(0).toUpperCase()}
-                  </div>
-                )}
-                <span className="font-semibold text-slate-900 text-sm truncate max-w-[160px]">
-                  {branding.brandName || "Founders & Footsteps"}
-                </span>
+                {branding.logoMark
+                  ? <img src={branding.logoMark} alt="" className="w-8 h-8 rounded-lg object-cover" />
+                  : <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white text-sm" style={{ backgroundColor: branding.brandColor || "#2563eb" }}>{(branding.brandName || "F").charAt(0)}</div>
+                }
+                <span className="font-bold text-slate-900 text-sm">{branding.brandName || "Founders & Footsteps"}</span>
               </div>
-              <button onClick={closeMobile} className="p-2 hover:bg-slate-100 rounded-lg"><X className="w-5 h-5 text-slate-600" /></button>
+              <button onClick={() => setMobileOpen(false)} className="p-2 hover:bg-slate-100 rounded-lg"><X className="w-4 h-4 text-slate-500" /></button>
             </div>
-            <nav className="p-4 space-y-1">
-              <Link href="/" className="block px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>Home</Link>
-              <p className="px-4 pt-4 pb-2 text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Services</p>
+
+            <nav className="p-4 space-y-0.5">
+              <Link href="/" className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium text-sm" onClick={() => setMobileOpen(false)}>
+                <Home className="w-4 h-4 text-slate-400" /> Home
+              </Link>
+
+              <div className="pt-2 pb-1 px-4 text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Services</div>
               {serviceLinks.map((s) => (
-                <Link key={s.slug} href={s.slug} className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50" onClick={closeMobile}>
-                  <s.icon className="w-5 h-5" style={{ color: s.color }} />
-                  <span className="font-medium">{s.name}</span>
+                <Link key={s.slug} href={s.slug} className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 text-sm" onClick={() => setMobileOpen(false)}>
+                  <div className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: `${s.color}18` }}>
+                    <s.icon className="w-3 h-3" style={{ color: s.color }} />
+                  </div>
+                  {s.name}
                 </Link>
               ))}
-              <div className="border-t border-slate-100 my-3" />
-              <Link href="/about" className="block px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>About Us</Link>
-              <Link href="/contact" className="block px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>Contact</Link>
-              <Link href="/inbox" className="flex items-center justify-between px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>
-                <span className="flex items-center gap-2"><Inbox className="w-5 h-5 text-blue-600" /> Inbox</span>
-                {unreadInbox > 0 && <span className="px-2 py-0.5 text-xs bg-red-100 text-red-600 font-bold rounded-full">{unreadInbox}</span>}
-              </Link>
-              <Link href="/favorites" className="flex items-center gap-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}><Heart className="w-5 h-5 text-pink-500" /> Favorites</Link>
-              <Link href="/cart" className="flex items-center gap-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}><ShoppingCart className="w-5 h-5 text-orange-500" /> Cart</Link>
-              <div className="border-t border-slate-100 my-3" />
+
+              <div className="border-t border-slate-100 my-2" />
+              <Link href="/about" className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium text-sm" onClick={() => setMobileOpen(false)}>About Us</Link>
+              <Link href="/contact" className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium text-sm" onClick={() => setMobileOpen(false)}>Contact</Link>
+              <Link href="/favorites" className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium text-sm" onClick={() => setMobileOpen(false)}><Heart className="w-4 h-4 text-pink-500" /> Wishlist</Link>
+              <Link href="/cart" className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium text-sm" onClick={() => setMobileOpen(false)}><ShoppingCart className="w-4 h-4 text-amber-500" /> Cart {cartCount > 0 && <span className="ml-auto text-xs bg-amber-100 text-amber-700 font-bold rounded-full px-2">{cartCount}</span>}</Link>
+
+              <div className="border-t border-slate-100 my-2" />
               {user ? (
                 <>
-                  <div className="px-4 py-3"><p className="font-semibold text-slate-900">{user.firstName} {user.lastName}</p><p className="text-xs text-slate-500">{user.email}</p></div>
-                  {isAdmin && <Link href="/admin" className="block px-4 py-3 rounded-xl text-blue-600 hover:bg-blue-50 font-medium" onClick={closeMobile}>Admin Portal</Link>}
-                  <Link href="/account" className="block px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>My Account</Link>
-                  <button onClick={handleLogout} className="w-full text-left px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 font-medium">Sign Out</button>
+                  <div className="px-4 py-2"><p className="font-semibold text-slate-900 text-sm">{user.firstName} {user.lastName}</p><p className="text-xs text-slate-400">{user.email}</p></div>
+                  {isAdmin && <Link href="/admin" className="flex items-center gap-3 px-4 py-3 rounded-xl text-blue-600 hover:bg-blue-50 font-medium text-sm" onClick={() => setMobileOpen(false)}><LayoutDashboard className="w-4 h-4" /> Admin Portal</Link>}
+                  <Link href="/account" className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium text-sm" onClick={() => setMobileOpen(false)}><User className="w-4 h-4" /> My Account</Link>
+                  <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 font-medium text-sm"><LogOut className="w-4 h-4" /> Sign Out</button>
                 </>
               ) : (
-                <Link href="/auth/signin" className="block px-4 py-3 rounded-xl bg-blue-600 text-white text-center font-semibold" onClick={closeMobile}>Sign In / Register</Link>
+                <Link href="/auth/signin" className="block px-4 py-3 rounded-xl bg-slate-900 text-white text-center font-semibold text-sm" onClick={() => setMobileOpen(false)}>Sign In / Register</Link>
               )}
             </nav>
           </div>
