@@ -196,3 +196,54 @@
   .no-print { display: none !important; }
   nav, footer { display: none !important; }
 }
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Homepage motion
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Service ribbon — seamless loop (track holds the list twice, shifts -50%). */
+@keyframes ff-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+.ff-marquee-track { animation: ff-marquee 42s linear infinite; will-change: transform; }
+.ff-marquee:hover .ff-marquee-track { animation-play-state: paused; }
+
+/* Hero: drifting light orbs. GPU-only transforms; hidden on small screens
+   because large blurred layers are expensive on mobile GPUs. */
+.ff-orb {
+  position: absolute; border-radius: 9999px; filter: blur(70px);
+  opacity: 0.38; pointer-events: none; will-change: transform;
+}
+.ff-orb-a {
+  width: 520px; height: 520px; left: -140px; top: 6%;
+  background: radial-gradient(circle, rgba(245, 185, 66, 0.6), transparent 65%);
+  animation: ff-float-a 16s ease-in-out infinite;
+}
+.ff-orb-b {
+  width: 460px; height: 460px; right: -120px; bottom: 2%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.55), transparent 65%);
+  animation: ff-float-b 19s ease-in-out infinite;
+}
+@keyframes ff-float-a { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(70px, 40px, 0); } }
+@keyframes ff-float-b { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-60px, -50px, 0); } }
+@media (max-width: 640px) { .ff-orb { display: none; } }
+
+/* Gold shimmer sweeping across the hero accent line. */
+.ff-shine {
+  background: linear-gradient(100deg, #f59e0b 20%, #fde68a 42%, #f59e0b 64%);
+  background-size: 220% auto;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: ff-shine 6s linear infinite;
+}
+@keyframes ff-shine { from { background-position: 0% center; } to { background-position: -220% center; } }
+
+/* Accessibility: visitors who ask the OS for reduced motion get no looping or
+   decorative animation anywhere on the site. Content stays fully visible. */
+@media (prefers-reduced-motion: reduce) {
+  .ff-marquee-track, .ff-orb, .ff-shine, .animate-rise { animation: none !important; }
+  .ff-shine { background-position: 0% center; }
+  html { scroll-behavior: auto !important; }
+}

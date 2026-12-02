@@ -99,6 +99,14 @@ export default function HeroAnimated() {
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(245,185,66,0.16),transparent_58%)]" />
       <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
 
+      {/* Drifting light orbs + faint grid, for depth (decorative; CSS-only) */}
+      <div aria-hidden="true" className="ff-orb ff-orb-a" />
+      <div aria-hidden="true" className="ff-orb ff-orb-b" />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,.9)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.9)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_center,#000,transparent_72%)]"
+      />
+
       <div data-hero="content" className="relative z-10 container mx-auto px-4 pt-28 pb-24 will-change-transform">
         <div className="max-w-3xl mx-auto text-center">
           <div
@@ -113,7 +121,7 @@ export default function HeroAnimated() {
             <span data-hero="line" className="block">
               Build. Travel. Look Good.
             </span>
-            <span data-hero="line" className="block text-amber-400">
+            <span data-hero="line" className="ff-shine block">
               Live Without Stress.
             </span>
           </h1>

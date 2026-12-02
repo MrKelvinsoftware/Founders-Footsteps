@@ -3,8 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Star, ChevronLeft, ChevronRight, Eye, ShoppingCart, Check } from "lucide-react";
-import { products, categories } from "@/lib/products";
-import type { Product } from "@/lib/products";
+import type { Product, Category } from "@/lib/products";
+import { toNum } from "@/lib/priceScale";
 import { addToCart } from "@/lib/cartStorage";
 import ProductQuickView from "@/components/marketplace/ProductQuickView";
 import Reveal from "@/components/anim/Reveal";
@@ -23,7 +23,7 @@ const ghs = (n: number) => `GH₵${n.toLocaleString()}`;
  * cart. "Add to cart" from the card itself writes to the same cart store the
  * header badge listens to.
  */
-export default function ShowcaseRail() {
+export default function ShowcaseRail({ products, categories }: { products: Product[]; categories: Category[] }) {
   const [active, setActive] = useState<string>("all");
   const [quick, setQuick] = useState<Product | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
@@ -32,8 +32,8 @@ export default function ShowcaseRail() {
   const list = useMemo(() => {
     const base = active === "all" ? products : products.filter((p) => p.category === active);
     // Prefer products that actually have an image, then newest-ish by sold.
-    return [...base].sort((a, b) => b.sold - a.sold).slice(0, 18);
-  }, [active]);
+    return [...base].sort((a, b) => toNum(b.sold) - toNum(a.sold)).slice(0, 18);
+  }, [active, products]);
 
   const scrollBy = (dir: 1 | -1) => {
     const el = railRef.current;

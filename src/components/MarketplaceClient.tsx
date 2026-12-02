@@ -8,6 +8,9 @@ import {
 } from "lucide-react";
 import type { Product, Category } from "@/lib/products";
 import MarketplaceCard from "./MarketplaceCard";
+import {
+  toNum, priceCeiling, posToPrice, priceToPos, SLIDER_STEPS, PRICE_FLOOR, PRICE_PRESETS,
+} from "@/lib/priceScale";
 
 type Sort = "featured" | "price-asc" | "price-desc" | "rating" | "selling";
 
@@ -32,7 +35,17 @@ export default function MarketplaceClient({
   }, []);
   const [activeCat, setActiveCat] = useState<string>("all");
   const [sort, setSort] = useState<Sort>("featured");
-  const [maxPrice, setMaxPrice] = useState<number>(20000);
+  // Price cap. `null` means "no limit" — the default — so nothing is hidden
+  // until the shopper actually narrows the range. The ceiling is derived from
+  // the live catalogue instead of a hard-coded 20,000, which used to remove
+  // 17 products (all of Heavy Machinery) before sorting could run.
+  const ceiling = useMemo(() => priceCeiling(products.map((p) => toNum(p.price))), [products]);
+  const [priceCap, setPriceCap] = useState<number | null>(null);
+  const maxPrice = priceCap ?? ceiling;
+  const setMaxPrice = useCallback(
+    (v: number) => setPriceCap(v >= ceiling ? null : Math.max(PRICE_FLOOR, v)),
+    [ceiling],
+  );
   const [activeLetter, setActiveLetter] = useState<string>("all");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -81,7 +94,7 @@ export default function MarketplaceClient({
       list = list.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
+          (p.description ?? "").toLowerCase().includes(q) ||
           (p.brand && p.brand.toLowerCase().includes(q)),
       );
     }
@@ -91,29 +104,42 @@ export default function MarketplaceClient({
       list = list.filter((p) => p.name[0]?.toUpperCase() === activeLetter);
     }
 
-    // Price cap
-    list = list.filter((p) => parseFloat(p.price) <= maxPrice);
+    // Price cap — only applied when the shopper has actually set one.
+    if (priceCap !== null) list = list.filter((p) => toNum(p.price) <= priceCap);
 
-    // Sort
+    // Sort. Every comparator uses toNum() (never NaN) and falls back to the
+    // product name, so ties resolve identically every render instead of
+    // shuffling — a NaN/0 comparator result is what makes a sort look broken.
+    const byName = (a: Product, b: Product) => a.name.localeCompare(b.name);
     switch (sort) {
-      case "price-asc":  list = [...list].sort((a, b) => parseFloat(a.price) - parseFloat(b.price)); break;
-      case "price-desc": list = [...list].sort((a, b) => parseFloat(b.price) - parseFloat(a.price)); break;
-      case "rating":     list = [...list].sort((a, b) => b.rating - a.rating); break;
-      case "selling":    list = [...list].sort((a, b) => b.sold - a.sold); break;
+      case "price-asc":
+        list = [...list].sort((a, b) => toNum(a.price) - toNum(b.price) || byName(a, b));
+        break;
+      case "price-desc":
+        list = [...list].sort((a, b) => toNum(b.price) - toNum(a.price) || byName(a, b));
+        break;
+      case "rating":
+        list = [...list].sort(
+          (a, b) => toNum(b.rating) - toNum(a.rating) || toNum(b.reviews) - toNum(a.reviews) || byName(a, b),
+        );
+        break;
+      case "selling":
+        list = [...list].sort((a, b) => toNum(b.sold) - toNum(a.sold) || byName(a, b));
+        break;
     }
     return list;
-  }, [products, activeCat, query, activeLetter, sort, maxPrice]);
+  }, [products, activeCat, query, activeLetter, sort, priceCap]);
 
-  const trending = useMemo(() => [...products].sort((a, b) => b.sold - a.sold).slice(0, 4), [products]);
+  const trending = useMemo(() => [...products].sort((a, b) => toNum(b.sold) - toNum(a.sold)).slice(0, 4), [products]);
   const featuredDeal = hotDeals[dealIdx];
 
-  const hasFilters = query || activeCat !== "all" || activeLetter !== "all" || maxPrice < 20000;
+  const hasFilters = query || activeCat !== "all" || activeLetter !== "all" || priceCap !== null;
 
   const reset = useCallback(() => {
     setQuery("");
     setActiveCat("all");
     setSort("featured");
-    setMaxPrice(20000);
+    setPriceCap(null);
     setActiveLetter("all");
   }, []);
 
@@ -178,19 +204,54 @@ export default function MarketplaceClient({
         </div>
       </div>
 
-      {/* Price range */}
+      {/* Price range — logarithmic, so a GH₵300 accessory and a GH₵1.8M
+          loader are both reachable. Right edge = no limit. */}
       <div>
         <h3 className="font-display text-lg text-slate-900 mb-4 flex items-center gap-2">
           <Tag className="w-4 h-4" /> Max price
         </h3>
         <input
-          type="range" min={100} max={20000} step={100} value={maxPrice}
-          onChange={(e) => setMaxPrice(parseInt(e.target.value))}
+          type="range"
+          min={0}
+          max={SLIDER_STEPS}
+          step={1}
+          value={priceToPos(maxPrice, ceiling)}
+          onChange={(e) => setMaxPrice(posToPrice(parseInt(e.target.value, 10), ceiling))}
+          aria-label="Maximum price"
           className="w-full accent-orange-500"
         />
         <div className="flex justify-between text-xs text-slate-500 mt-1">
-          <span>GH₵100</span>
-          <span className="font-semibold text-slate-900">GH₵{maxPrice.toLocaleString()}</span>
+          <span>GH₵{PRICE_FLOOR.toLocaleString()}</span>
+          <span className="font-semibold text-slate-900">
+            {priceCap === null ? "Any price" : `GH₵${maxPrice.toLocaleString()}`}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-1.5 mt-3">
+          {PRICE_PRESETS.filter((v) => v < ceiling).map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setMaxPrice(v)}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                priceCap === v
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+              }`}
+            >
+              Under {v.toLocaleString()}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setPriceCap(null)}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+              priceCap === null
+                ? "bg-slate-900 text-white border-slate-900"
+                : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+            }`}
+          >
+            Any price
+          </button>
         </div>
       </div>
 
@@ -451,10 +512,10 @@ export default function MarketplaceClient({
                   <button onClick={() => setQuery("")} className="hover:text-blue-200"><X className="w-3 h-3" /></button>
                 </span>
               )}
-              {maxPrice < 20000 && (
+              {priceCap !== null && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-medium">
                   ≤ GH₵{maxPrice.toLocaleString()}
-                  <button onClick={() => setMaxPrice(20000)} className="hover:text-emerald-200"><X className="w-3 h-3" /></button>
+                  <button onClick={() => setPriceCap(null)} aria-label="Clear price limit" className="hover:text-emerald-200"><X className="w-3 h-3" /></button>
                 </span>
               )}
               <button onClick={reset} className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-300 text-slate-600 text-xs hover:bg-red-50 hover:border-red-300 hover:text-red-600">
