@@ -124,7 +124,7 @@ export default function SalonPage() {
         </div>
         <div className="relative container mx-auto px-4 py-16">
           <p className="text-[11px] uppercase tracking-[0.28em] text-pink-300 font-semibold mb-3">Salon & beauty</p>
-          <h1 className="font-display text-5xl md:text-6xl leading-[0.95] max-w-3xl">Pick a day. Pick a time. We&rsquo;ll have your chair ready.</h1>
+          <h1 className="font-display text-4xl md:text-5xl leading-tight mb-4 max-w-3xl">Pick a day. Pick a time. We&rsquo;ll have your chair ready.</h1>
           <p className="text-white/70 mt-4 max-w-2xl">Live availability · Jan–Dec · Mon–Sun · 9am–6pm. Pay online to lock your slot, or pay at the salon.</p>
         </div>
       </section>

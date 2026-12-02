@@ -1,9 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
-import Link from "next/link";import { ShoppingCart, Trash2, Plus, Minus, ArrowRight, CreditCard, CheckCircle2, Shield, MapPin, Truck, LogIn } from "lucide-react";
-import { addSubmission } from "@/lib/submissions";
+import Link from "next/link";import { ShoppingCart, Trash2, Plus, Minus, ArrowRight, CreditCard, CheckCircle2, Shield, MapPin, Truck, LogIn, AlertCircle } from "lucide-react";
+import { verifyAndCreateOrder } from "@/lib/submissions";
 import { pay } from "@/lib/payments";
 import { useAuth } from "@/components/AuthProvider";
+import { CART_EVENT } from "@/lib/cartStorage";
 
 type CartItem = { id: string; name: string; slug: string; price: number; quantity: number; image: string };
 
@@ -31,6 +32,7 @@ export default function CartPage() {
   const [deliveryRegion, setDeliveryRegion] = useState("Greater Accra");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
   const [freeThreshold, setFreeThreshold] = useState(DEFAULT_FREE_DELIVERY_THRESHOLD);
 
   useEffect(() => { try { setItems(JSON.parse(localStorage.getItem("ff_cart") || "[]")); } catch { setItems([]); } }, []);
@@ -52,30 +54,44 @@ export default function CartPage() {
     if (!user) return;
     if (!deliveryAddress.trim()) { alert("Please enter a delivery address"); return; }
     setPaying(true);
+    setPayError("");
     const email = user.email;
     const name = `${user.firstName || ""} ${user.lastName || ""}`.trim();
+    const itemSummary = `${items.reduce((s, i) => s + i.quantity, 0)} item(s) — ${items[0]?.name ?? ""}${items.length > 1 ? ` +${items.length - 1} more` : ""}`;
     pay({
       amountGHS: total,
       email,
       name,
       phone: user.phone ?? undefined,
       onSuccess: async (reference) => {
-        const result = await addSubmission({
-          type: "marketplace", total, currency: "GHS",
+        // Server-side verification + order creation — never trust the client
+        // callback alone. The server recompute the total, verifies with Paystack,
+        // checks idempotency, decrements stock, and only then creates the order.
+        const result = await verifyAndCreateOrder({
+          reference,
+          items: items.map(i => ({ productId: i.id, name: i.name, quantity: i.quantity, price: i.price })),
+          delivery: { region: deliveryRegion, address: deliveryAddress },
           customer: { firstName: user.firstName || "Guest", lastName: user.lastName || "", email, phone: user.phone || "" },
-          summary: `${items.reduce((s, i) => s + i.quantity, 0)} item(s) — ${items[0]?.name ?? ""}${items.length > 1 ? ` +${items.length - 1} more` : ""}`,
-          payload: {
-            items: items.map(i => ({ productId: i.id, name: i.name, quantity: i.quantity, price: i.price })),
-            subtotal, shipping, total,
-            paymentRef: reference,
-            paymentMethod: reference.startsWith("manual_") ? "Manual / Pay on Delivery" : reference.startsWith("offline_") ? "Offline" : "Paystack",
-            delivery: { region: deliveryRegion, address: deliveryAddress },
-          }
+          summary: itemSummary,
         });
-        setTrackingNumber((result as Record<string, unknown>)?.trackingNumber as string || "");
-        setItems([]); localStorage.removeItem("ff_cart"); setOrdered(true); setPaying(false);
+        if (result.ok && result.trackingNumber) {
+          setTrackingNumber(result.trackingNumber);
+          setItems([]);
+          localStorage.removeItem("ff_cart");
+          // Notify the header badge that the cart is now empty
+          if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(CART_EVENT));
+          setOrdered(true);
+        } else {
+          // Verification failed — keep the cart so the customer can retry
+          setPayError(result.error || "Payment could not be verified. If you were charged, please contact support.");
+        }
+        setPaying(false);
       },
       onCancel: () => setPaying(false),
+      onError: (message) => {
+        setPayError(message);
+        setPaying(false);
+      },
     });
   };
 
@@ -176,6 +192,12 @@ export default function CartPage() {
                     <p className="text-blue-700 text-xs">{user.email}</p>
                   </div>
                   <input required value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Delivery address" className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm" />
+                  {payError && (
+                    <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+                      <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                      <span>{payError}</span>
+                    </div>
+                  )}
                   <button onClick={handlePay} disabled={paying || !deliveryAddress.trim()} className="w-full py-3.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold disabled:opacity-50 flex items-center justify-center gap-2">
                     <CreditCard className="w-4 h-4" />
                     {paying ? "Processing…" : `Pay GH₵${total.toLocaleString()}`}

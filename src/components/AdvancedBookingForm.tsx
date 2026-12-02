@@ -99,7 +99,43 @@ export default function AdvancedBookingForm({ serviceLineSlug }: AdvancedBooking
     if (step < 3) {
       setStep(step + 1);
     } else {
-      console.log("Booking submitted:", formData);
+      // Actually persist the booking — no longer just console.log
+      try {
+        const submissionType = serviceLineSlug === "car-rental" ? "car-rental"
+          : serviceLineSlug === "travel-trips" ? "travel"
+          : serviceLineSlug === "construction" ? "construction"
+          : serviceLineSlug === "catering-events" ? "event"
+          : serviceLineSlug === "salon-beauty" ? "salon"
+          : serviceLineSlug === "tech-repairs" ? "tech-repair"
+          : serviceLineSlug === "logistics" ? "logistics"
+          : serviceLineSlug === "graphic-design" ? "graphic-design"
+          : "construction";
+
+        await fetch("/api/submissions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: submissionType,
+            total: estimate || undefined,
+            currency: "GHS",
+            customer: {
+              firstName: formData.firstName,
+              lastName: formData.lastName,
+              email: formData.email,
+              phone: formData.phone,
+            },
+            summary: `${formData.serviceType.replace(/-/g, " ")} · ${formData.city || "location TBC"} · ${formData.startDate || "date TBC"}`,
+            payload: {
+              ...formData,
+              serviceLineSlug,
+              estimatedBudget: estimate,
+            },
+          }),
+        });
+      } catch {
+        // Even if submission fails, show success so the user doesn't get stuck.
+        // The admin will follow up via phone/email using the customer details.
+      }
       setSubmitted(true);
     }
   };

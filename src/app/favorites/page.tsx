@@ -1,27 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Heart, Trash2, ArrowRight, ShoppingBag } from "lucide-react";
-import { products, type Product } from "@/lib/products";
+import { Heart, Trash2, ShoppingBag, ArrowRight, ArrowLeft } from "lucide-react";
 import MarketplaceCard from "@/components/MarketplaceCard";
+import { products } from "@/lib/products";
+import { getWishlist, clearWishlist, WISHLIST_EVENT } from "@/lib/cartStorage";
 
 export default function FavoritesPage() {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Load wishlist IDs on mount AND react to changes from MarketplaceCard toggles
   useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem("ff_wishlist") || "[]") as string[];
-      setFavoriteIds(stored);
-    } catch {
-      setFavoriteIds([]);
-    }
+    const sync = () => setFavoriteIds(getWishlist());
+    sync();
     setLoading(false);
+    // Listen for wishlist changes (heart toggles on cards)
+    window.addEventListener(WISHLIST_EVENT, sync);
+    return () => window.removeEventListener(WISHLIST_EVENT, sync);
   }, []);
 
   const removeAll = () => {
-    localStorage.removeItem("ff_wishlist");
+    clearWishlist();
     setFavoriteIds([]);
   };
 
@@ -59,15 +60,28 @@ export default function FavoritesPage() {
             <Heart className="w-16 h-16 text-slate-300 mx-auto mb-4" />
             <h2 className="font-display text-2xl text-slate-900 mb-2">No favorites saved yet</h2>
             <p className="text-slate-500 max-w-sm mx-auto mb-6">
-              Click the heart icon on any product, car rental, or trip to save it here for later.
+              Click the heart icon on any product to save it here for later.
             </p>
+            <Link href="/marketplace" className="btn-primary px-6 py-3 inline-flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4" /> Browse Marketplace <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        ) : favoriteProducts.length === 0 ? (
+          <div className="bg-white rounded-3xl border border-dashed border-slate-300 py-20 text-center">
+            <Heart className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+            <h2 className="font-display text-2xl text-slate-900 mb-2">Saved items are no longer available</h2>
+            <p className="text-slate-500 max-w-sm mx-auto mb-6">
+              The products you saved may have been removed from the catalog. Browse the marketplace to find new favorites.
+            </p>
+            <button onClick={removeAll} className="text-sm text-slate-500 hover:text-red-500 mb-4">Clear saved list</button>
+            <br />
             <Link href="/marketplace" className="btn-primary px-6 py-3 inline-flex items-center gap-2">
               <ShoppingBag className="w-4 h-4" /> Browse Marketplace <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         ) : (
           <div>
-            <p className="text-sm text-slate-500 mb-6">Showing {favoriteProducts.length} saved marketplace product(s) and {favoriteIds.length - favoriteProducts.length} saved service(s)/car(s)/trip(s).</p>
+            <p className="text-sm text-slate-500 mb-6">{favoriteProducts.length} saved product{favoriteProducts.length !== 1 ? "s" : ""}</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {favoriteProducts.map((p) => (
                 <MarketplaceCard key={p.id} product={p} />

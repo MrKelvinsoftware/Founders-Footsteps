@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Mail, Phone, MapPin, MessageCircle, ArrowUpRight } from "lucide-react";
 import RequestQuoteModal from "./RequestQuoteModal";
-import NewsletterForm from "./NewsletterForm";
 
 type BrandingData = { logo?: string; logoMark?: string; brandName?: string; tagline?: string; brandColor?: string; phone?: string; whatsapp?: string; email?: string; address?: string; footerText?: string };
 
@@ -32,6 +31,7 @@ const company = [
 const support = [
   { name: "Help Centre", href: "/help" },
   { name: "FAQs", href: "/faq" },
+  { name: "My Account", href: "/account" },
   { name: "Returns & Refunds", href: "/returns" },
   { name: "Privacy Policy", href: "/privacy" },
   { name: "Terms & Conditions", href: "/terms" },
@@ -59,31 +59,6 @@ export default function Footer() {
   }, []);
   return (
     <footer className="bg-slate-900 text-white">
-      <div className="border-b border-white/5">
-        <div className="container mx-auto px-4 py-10 grid grid-cols-1 lg:grid-cols-[1.2fr_2fr] gap-8 items-center">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.28em] text-orange-300 font-semibold mb-2">By the numbers</p>
-            <h3 className="font-display text-3xl leading-tight">One company. Eight crafts. Zero strangers.</h3>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-white/10">
-            {[{ n: "8+", l: "Service lines" }, { n: "500+", l: "Products in stock" }, { n: "50K+", l: "Happy customers" }, { n: "100%", l: "Trusted brand" }].map((s, i) => (
-              <div key={s.l} className={i === 0 ? "pr-6" : "px-6"}>
-                <p className="font-display text-4xl md:text-5xl text-white leading-none">{s.n}</p>
-                <p className="text-[11px] uppercase tracking-widest text-white/50 mt-2">{s.l}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 py-12">
-        <div className="container mx-auto px-4 flex flex-col lg:flex-row items-center justify-between gap-8">
-          <div>
-            <h3 className="font-display text-2xl md:text-3xl mb-2">Get exclusive offers & travel inspiration</h3>
-            <p className="text-white/80 text-sm">Subscribe to our newsletter for the latest deals and updates.</p>
-          </div>
-          <NewsletterForm theme="dark" />
-        </div>
-      </div>
       <div className="bg-slate-800/50 border-y border-white/5 py-10">
         <div className="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-6">
           <div>

@@ -9,8 +9,8 @@ import {
   TrendingUp, Menu, Home, LogOut, Mail, Tag, Plane, PenSquare, ChevronLeft,
   X, Palette, Receipt, Ship, Truck, Car, ChevronDown, ChevronRight,
   Wrench, Globe, Building2, Inbox, BarChart3, Settings, Image,
+  Briefcase, MessageCircle, CreditCard, ClipboardList,
 } from "lucide-react";
-
 type NavItem = {
   label: string;
   href?: string;
@@ -32,34 +32,38 @@ const navGroups: { group: string; items: NavItem[] }[] = [
     items: [
       { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
       { label: "Products", href: "/admin/products", icon: Package },
-      {
-        label: "POS / Receipts",
-        icon: Receipt,
-        children: [
-          { label: "All Receipts", href: "/admin/pos", icon: Receipt },
-          { label: "Create Receipt", href: "/admin/pos/create", icon: PenSquare },
-        ],
-      },
+    ],
+  },
+  {
+    group: "Automotive",
+    items: [
+      { label: "Cars & Vehicles", href: "/admin/cars", icon: Car },
+      { label: "Vehicle Inquiries", href: "/admin/bookings?type=car-rental", icon: FileText },
+    ],
+  },
+  {
+    group: "Services & Bookings",
+    items: [
+      { label: "All Bookings", href: "/admin/bookings", icon: Calendar },
+      { label: "Services Overview", href: "/admin/services", icon: FileText },
+      { label: "Trips", href: "/admin/trips", icon: Plane },
+      { label: "Destinations", href: "/admin/destinations", icon: MapPin },
+      { label: "Deals", href: "/admin/deals", icon: Tag },
+      { label: "Graphic Design", href: "/admin/graphic-design", icon: Image },
+    ],
+  },
+  {
+    group: "Projects & Quotations",
+    items: [
+      { label: "Project Inquiries", href: "/admin/projects", icon: Briefcase },
+      { label: "Quotations", href: "/admin/pos?type=quotation", icon: ClipboardList },
     ],
   },
   {
     group: "Logistics",
     items: [
       { label: "Shipments", href: "/admin/shipments", icon: Ship },
-      { label: "Bookings", href: "/admin/bookings", icon: Calendar },
       { label: "Logistics CMS", href: "/admin/logistics", icon: Truck },
-    ],
-  },
-  {
-    group: "Services",
-    items: [
-      { label: "Services Overview", href: "/admin/services", icon: FileText },
-      { label: "Cars & Vehicles", href: "/admin/cars", icon: Car },
-      { label: "Trips", href: "/admin/trips", icon: Plane },
-      { label: "Destinations", href: "/admin/destinations", icon: MapPin },
-      { label: "Deals", href: "/admin/deals", icon: Tag },
-      { label: "Graphic Design", href: "/admin/graphic-design", icon: Image },
-      { label: "Tech / TechFix", href: "/admin/services", icon: Wrench },
     ],
   },
   {
@@ -69,9 +73,17 @@ const navGroups: { group: string; items: NavItem[] }[] = [
     ],
   },
   {
-    group: "Communication",
+    group: "Customer Support",
     items: [
-      { label: "Inbox", href: "/admin/inbox", icon: Mail },
+      { label: "Inbox / Broadcasts", href: "/admin/inbox", icon: Mail },
+      { label: "Customer Messages", href: "/admin/messages", icon: MessageCircle },
+    ],
+  },
+  {
+    group: "Finance",
+    items: [
+      { label: "Quotations", href: "/admin/quotations", icon: FileText },
+      { label: "POS / Receipts", href: "/admin/pos", icon: Receipt },
     ],
   },
   {
@@ -79,7 +91,6 @@ const navGroups: { group: string; items: NavItem[] }[] = [
     items: [
       { label: "Content Editor", href: "/admin/content", icon: PenSquare },
       { label: "Branding", href: "/admin/branding", icon: Palette },
-      { label: "Admin CMS", href: "/api/admin/cms", icon: Settings },
     ],
   },
 ];
@@ -120,7 +131,7 @@ export default function AdminSidebar() {
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="p-4 flex items-center gap-3 border-b border-slate-100 flex-shrink-0">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-purple-700 text-white flex items-center justify-center font-bold text-lg flex-shrink-0 shadow-lg shadow-blue-600/25">
+        <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
           F
         </div>
         {!collapsed && (

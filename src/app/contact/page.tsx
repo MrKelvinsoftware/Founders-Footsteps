@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Phone, MapPin, Clock, Send, MessageSquare } from "lucide-react";
+import { Mail, Phone, MapPin, Clock, Send, MessageSquare, AlertCircle, CheckCircle2 } from "lucide-react";
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -12,11 +12,46 @@ export default function ContactPage() {
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Contact form submitted:", formData);
-    setSubmitted(true);
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "construction", // routed as "inquiry" by intelligence layer (default catch-all)
+          total: 0,
+          customer: {
+            firstName: formData.name.split(" ")[0] || "Guest",
+            lastName: formData.name.split(" ").slice(1).join(" "),
+            email: formData.email,
+            phone: formData.phone,
+          },
+          summary: `Contact: ${formData.subject || "General"} — ${formData.message.slice(0, 60)}`,
+          payload: {
+            topic: formData.subject || "General Inquiry",
+            message: formData.message,
+            source: "contact_page",
+            category: formData.subject || "general",
+          },
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setSubmitted(true);
+      } else {
+        setError(data.error || "Failed to send message. Please try again.");
+      }
+    } catch {
+      setError("Network error. Please check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -51,16 +86,16 @@ export default function ContactPage() {
               <div className="w-14 h-14 rounded-xl bg-blue-100 flex items-center justify-center mx-auto mb-4">
                 <Phone className="w-7 h-7 text-blue-600" />
               </div>
-              <h4 className="font-semibold text-slate-900 mb-2">Phone</h4>
-              <p className="text-slate-600">+1 (800) 123-4567</p>
-              <p className="text-slate-500 text-sm">Mon-Fri 9am-6pm</p>
+              <h4 className="font-semibold text-slate-900 mb-2">Phone / WhatsApp</h4>
+              <p className="text-slate-600">0261404904</p>
+              <p className="text-slate-500 text-sm">WhatsApp: 0257664762</p>
             </div>
             <div className="card p-6 text-center">
               <div className="w-14 h-14 rounded-xl bg-green-100 flex items-center justify-center mx-auto mb-4">
                 <Mail className="w-7 h-7 text-green-600" />
               </div>
               <h4 className="font-semibold text-slate-900 mb-2">Email</h4>
-              <p className="text-slate-600">info@foundersfootsteps.com</p>
+              <p className="text-slate-600">phrimpongkelvin@gmail.com</p>
               <p className="text-slate-500 text-sm">24/7 Support</p>
             </div>
             <div className="card p-6 text-center">
@@ -68,8 +103,8 @@ export default function ContactPage() {
                 <MapPin className="w-7 h-7 text-purple-600" />
               </div>
               <h4 className="font-semibold text-slate-900 mb-2">Address</h4>
-              <p className="text-slate-600">123 Business Street</p>
-              <p className="text-slate-500 text-sm">New York, NY 10001</p>
+              <p className="text-slate-600">Accra, Ghana</p>
+              <p className="text-slate-500 text-sm">Greater Accra Region</p>
             </div>
             <div className="card p-6 text-center">
               <div className="w-14 h-14 rounded-xl bg-red-100 flex items-center justify-center mx-auto mb-4">
@@ -94,14 +129,14 @@ export default function ContactPage() {
               {submitted ? (
                 <div className="text-center py-12">
                   <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
-                    <Send className="w-10 h-10 text-green-600" />
+                    <CheckCircle2 className="w-10 h-10 text-green-600" />
                   </div>
                   <h3 className="text-2xl font-bold text-slate-900 mb-4">Message Sent!</h3>
                   <p className="text-slate-600 mb-6">
                     Thank you for reaching out. We&apos;ll get back to you within 24 hours.
                   </p>
                   <button
-                    onClick={() => setSubmitted(false)}
+                    onClick={() => { setSubmitted(false); setFormData({ name: "", email: "", phone: "", subject: "", message: "" }); }}
                     className="btn-primary px-8 py-3"
                   >
                     Send Another Message
@@ -109,6 +144,12 @@ export default function ContactPage() {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  {error && (
+                    <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                      <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                      <span>{error}</span>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -187,9 +228,8 @@ export default function ContactPage() {
                       required
                     />
                   </div>
-                  <button type="submit" className="btn-primary w-full py-4 flex items-center justify-center gap-2">
-                    <Send className="w-5 h-5" />
-                    Send Message
+                  <button type="submit" disabled={loading} className="btn-primary w-full py-4 flex items-center justify-center gap-2 disabled:opacity-60">
+                    {loading ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending…</> : <><Send className="w-5 h-5" /> Send Message</>}
                   </button>
                 </form>
               )}

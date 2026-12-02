@@ -5,7 +5,7 @@ import {
   Truck, Package, Globe, MapPin, Shield, CheckCircle, ArrowRight, 
   Plane, Ship, Clock, Calculator, Phone, Mail,
   Warehouse, Info, CreditCard, Timer,
-  PackageCheck, DollarSign, MessageCircle
+  PackageCheck, DollarSign, MessageCircle, Search, RefreshCw, AlertCircle
 } from "lucide-react";
 import { addSubmission } from "@/lib/submissions";
 import { pay } from "@/lib/payments";
@@ -30,12 +30,13 @@ const internationalDestinations: Record<string, string[]> = {
 };
 
 const tabs = [
-  { id: "domestic", name: "Domestic Delivery", icon: Truck, color: "#2563eb", description: "Same-day and next-day delivery across all 16 regions of Ghana." },
-  { id: "international", name: "International Shipping", icon: Globe, color: "#0891b2", description: "Worldwide air & sea freight with door-to-door tracking." },
-  { id: "warehousing", name: "Warehousing", icon: Warehouse, color: "#059669", description: "Climate-controlled storage facilities in Accra, Tema & Kumasi." },
-  { id: "insurance", name: "Cargo Insurance", icon: Shield, color: "#7c3aed", description: "Full-value coverage on every shipment, no exceptions." },
-  { id: "airfreight", name: "Air Freight", icon: Plane, color: "#d97706", description: "Express air cargo to 200+ destinations worldwide." },
-  { id: "seafreight", name: "Sea Freight", icon: Ship, color: "#c026d3", description: "FCL & LCL container shipping with port-to-port service." },
+  { id: "domestic",      name: "Domestic Delivery",      icon: Truck,     color: "#2563eb", description: "Same-day and next-day delivery across all 16 regions of Ghana." },
+  { id: "international", name: "International Shipping",  icon: Globe,     color: "#0891b2", description: "Worldwide air & sea freight with door-to-door tracking." },
+  { id: "warehousing",   name: "Warehousing",             icon: Warehouse, color: "#059669", description: "Climate-controlled storage facilities in Accra, Tema & Kumasi." },
+  { id: "insurance",     name: "Cargo Insurance",         icon: Shield,    color: "#7c3aed", description: "Full-value coverage on every shipment, no exceptions." },
+  { id: "airfreight",    name: "Air Freight",             icon: Plane,     color: "#d97706", description: "Express air cargo to 200+ destinations worldwide." },
+  { id: "seafreight",    name: "Sea Freight",             icon: Ship,      color: "#c026d3", description: "FCL & LCL container shipping with port-to-port service." },
+  { id: "track",         name: "Track Shipment",          icon: PackageCheck, color: "#059669", description: "Track your shipment in real-time using your tracking number." },
 ];
 
 const defaultPricing = {
@@ -47,7 +48,7 @@ const defaultPricing = {
   seafreight: { lcl: 25, fcl20: 2500, fcl40: 4500, fcl40hc: 5200 },
 };
 
-type TabId = "domestic" | "international" | "warehousing" | "insurance" | "airfreight" | "seafreight";
+type TabId = "domestic" | "international" | "warehousing" | "insurance" | "airfreight" | "seafreight" | "track";
 
 export default function LogisticsPage() {
   const [activeTab, setActiveTab] = useState<TabId>("domestic");
@@ -201,7 +202,7 @@ export default function LogisticsPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Hero with Globe */}
-      <section className="relative min-h-[650px] flex items-center overflow-hidden bg-gradient-to-br from-slate-900 via-cyan-900/30 to-slate-900">
+      <section className="relative min-h-[500px] flex items-center overflow-hidden bg-slate-900">
         <div className="absolute right-0 top-0 w-full md:w-[55%] h-full opacity-80 pointer-events-none">
           <LiveGlobe />
         </div>
@@ -210,7 +211,7 @@ export default function LogisticsPage() {
             <div className="flex items-center gap-2 mb-4">
               <span className="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-400 text-xs font-semibold uppercase tracking-wider">Global Logistics Network</span>
             </div>
-            <h1 className="font-display text-5xl md:text-7xl text-white leading-[0.95] mb-6">Move anything,<br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">anywhere.</span></h1>
+            <h1 className="font-display text-4xl md:text-5xl text-white leading-tight mb-5">Move anything,<br/><span className="text-emerald-400">anywhere.</span></h1>
             <p className="text-white/70 text-lg mb-8 max-w-xl">From same-day delivery across Ghana to international sea freight spanning 6 continents. Real-time tracking, cargo insurance, and dedicated support.</p>
             <div className="flex flex-wrap gap-4 mb-8">
               {[{ icon: Globe, label: "200+ Destinations", c: "text-cyan-400" },{ icon: Clock, label: "Same-Day Available", c: "text-emerald-400" },{ icon: Shield, label: "Full Insurance", c: "text-violet-400" }].map(s=>(
@@ -252,7 +253,7 @@ export default function LogisticsPage() {
       <section className="container mx-auto px-4 py-8">
         <div className="grid lg:grid-cols-[1fr_380px] gap-8">
           <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 px-6 py-5">
+            <div className="bg-white border-b border-slate-100 px-6 py-5">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ backgroundColor:`${currentTab.color}15` }}>
                   <currentTab.icon className="w-7 h-7" style={{ color:currentTab.color }} />
@@ -390,7 +391,7 @@ export default function LogisticsPage() {
           {/* Quote sidebar */}
           <div className="lg:sticky lg:top-[70px] h-fit self-start">
             <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden">
-              <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 text-white">
+              <div className="bg-slate-900 px-6 py-5 text-white">
                 <div className="flex items-center gap-3"><CreditCard className="w-6 h-6"/><div><p className="font-display text-xl">Quote Summary</p><p className="text-white/70 text-sm">{currentTab.name}</p></div></div>
               </div>
               <div className="p-6">
@@ -441,7 +442,10 @@ export default function LogisticsPage() {
           </div>
         </div>)}
 
-      {/* Success */}
+      {/* ── Track Shipment tab ─────────────────────────────────────────── */}
+      {activeTab==="track" && <TrackShipmentSection />}
+
+      {/* Checkout modal */}
       {done&&(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-slate-900/80"/>
@@ -454,6 +458,125 @@ export default function LogisticsPage() {
             <button onClick={()=>{setDone(false);setShowCheckout(false);setQuote(null);}} className="px-6 py-3 rounded-full bg-slate-900 text-white font-semibold">Done</button>
           </div>
         </div>)}
+    </div>
+  );
+}
+
+// ── Inline shipment tracker embedded in the Logistics page ─────────────────
+function TrackShipmentSection() {
+  const [trackingInput, setTrackingInput] = useState("");
+  const [shipment, setShipment] = useState<Record<string, unknown> | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const search = async () => {
+    const q = trackingInput.trim().toUpperCase();
+    if (!q) return;
+    setLoading(true); setError("");
+    try {
+      const res = await fetch(`/api/shipments?tracking=${encodeURIComponent(q)}`);
+      const d = await res.json();
+      if (d.ok) setShipment(d.data);
+      else { setShipment(null); setError("No shipment found with that tracking number. Please check and try again."); }
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-12 max-w-2xl">
+      <div className="text-center mb-8">
+        <PackageCheck className="w-10 h-10 text-emerald-600 mx-auto mb-3" />
+        <h2 className="text-2xl font-bold text-slate-900 mb-1">Track Your Shipment</h2>
+        <p className="text-slate-500 text-sm">Enter your tracking number to see real-time updates on your delivery.</p>
+      </div>
+
+      {/* Search */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 mb-5">
+        <div className="flex gap-3">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              type="text"
+              value={trackingInput}
+              onChange={e => setTrackingInput(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && search()}
+              placeholder="e.g. DOM240826-001 or SM024T…"
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 text-slate-900 text-sm font-mono uppercase placeholder:normal-case"
+            />
+          </div>
+          <button
+            onClick={search}
+            disabled={loading}
+            className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center gap-2 disabled:opacity-50 transition-colors"
+          >
+            {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+            Track
+          </button>
+        </div>
+        <p className="text-xs text-slate-400 mt-2 text-center">Your tracking number was emailed when the shipment was created</p>
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2.5 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm mb-5">
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />{error}
+        </div>
+      )}
+
+      {shipment && (
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-slate-500 mb-0.5">Tracking number</p>
+              <p className="font-mono font-bold text-slate-900">{String(shipment.trackingNumber)}</p>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold capitalize">
+              {String(shipment.currentStatus).replace(/_/g, " ")}
+            </span>
+          </div>
+          <div className="p-5 space-y-2 text-sm">
+            <div className="flex justify-between"><span className="text-slate-500">From</span><span className="font-medium text-slate-900">{String(shipment.origin)}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">To</span><span className="font-medium text-slate-900">{String(shipment.destination)}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">Type</span><span className="font-medium text-slate-900 capitalize">{String(shipment.type)}</span></div>
+            {Boolean(shipment.estimatedDelivery) && <div className="flex justify-between"><span className="text-slate-500">Est. delivery</span><span className="font-medium text-slate-900">{String(shipment.estimatedDelivery)}</span></div>}
+          </div>
+          {Array.isArray(shipment.events) && (shipment.events as Array<Record<string, unknown>>).length > 0 && (
+            <div className="border-t border-slate-100 p-5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-3">Timeline</p>
+              <div className="space-y-3">
+                {(shipment.events as Array<Record<string, unknown>>).slice().reverse().map((ev, i) => (
+                  <div key={i} className="flex gap-3 text-sm">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-medium text-slate-900 capitalize">{String(ev.status).replace(/_/g, " ")}</p>
+                      <p className="text-slate-500 text-xs">{String(ev.location)} · {new Date(String(ev.timestamp)).toLocaleString()}</p>
+                      {Boolean(ev.description) && <p className="text-slate-500 text-xs mt-0.5">{String(ev.description)}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!shipment && !error && (
+        <div className="text-center py-8 text-slate-400 text-sm">
+          <p>Enter a tracking number above to get started.</p>
+          <p className="mt-1">Prefixes: <span className="font-mono">DOM</span> (domestic) · <span className="font-mono">SM0</span> (sea) · <span className="font-mono">AF0</span> (air)</p>
+        </div>
+      )}
+
+      <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="tel:+233261404904" className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-slate-900 text-white font-semibold text-sm hover:bg-blue-600 transition-colors">
+          <Phone className="w-4 h-4" /> Call 0261404904
+        </a>
+        <a href="https://wa.me/233257664762" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">
+          <MessageCircle className="w-4 h-4" /> WhatsApp Support
+        </a>
+      </div>
     </div>
   );
 }

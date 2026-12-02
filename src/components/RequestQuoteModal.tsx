@@ -11,6 +11,25 @@ interface Props {
   variant?: "solid" | "outline";
 }
 
+/**
+ * Map the modal's topic/service context to the correct submission type so
+ * the intelligence layer routes the request to the right team. Previously
+ * every quote request was hardcoded to "construction".
+ */
+function inferSubmissionType(topic: string, service?: string): string {
+  const t = (topic + " " + (service ?? "")).toLowerCase();
+  if (t.includes("software") || t.includes("website") || t.includes("app") || t.includes("it ") || t.includes("network")) return "tech-repair";
+  if (t.includes("car") || t.includes("vehicle") || t.includes("rental")) return "car-rental";
+  if (t.includes("event") || t.includes("cater") || t.includes("wedding")) return "event";
+  if (t.includes("travel") || t.includes("trip") || t.includes("tour")) return "travel";
+  if (t.includes("salon") || t.includes("beauty") || t.includes("hair")) return "salon";
+  if (t.includes("logistic") || t.includes("ship") || t.includes("freight")) return "logistics";
+  if (t.includes("design") || t.includes("logo") || t.includes("brand")) return "graphic-design";
+  if (t.includes("construct") || t.includes("build") || t.includes("renovat") || t.includes("property")) return "construction";
+  // General inquiries use the default inquiry flow
+  return "construction";
+}
+
 export default function RequestQuoteModal({ topic, buttonLabel, service, className = "", variant = "solid" }: Props) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
@@ -18,15 +37,18 @@ export default function RequestQuoteModal({ topic, buttonLabel, service, classNa
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Determine the correct submission type from the topic/service context
+    // instead of hardcoding "construction" for every request.
+    const submissionType = inferSubmissionType(topic, service);
     await fetch("/api/submissions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        type: "construction",
+        type: submissionType,
         total: 0,
         customer: { firstName: form.name.split(" ")[0] || "Guest", lastName: form.name.split(" ").slice(1).join(" "), email: form.email, phone: form.phone },
         summary: `${topic}${service ? ` — ${service}` : ""}: ${form.message.slice(0, 80)}`,
-        payload: { topic, service, message: form.message },
+        payload: { topic, service, message: form.message, source: "quote_modal" },
       }),
     });
     setDone(true);

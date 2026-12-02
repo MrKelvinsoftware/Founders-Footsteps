@@ -1,104 +1,190 @@
 import {
-  ArrowRight, Star, Shield, Headphones, Clock, CheckCircle,
-  Home, Car, Utensils, Plane, Scissors, Truck, Wrench, ShoppingBag, Heart, Building2, Palette, Phone, Mail, MapPin,
+  ArrowRight, Shield, Headphones, Clock, CheckCircle,
+  Home, Car, Utensils, Plane, Scissors, Truck, Wrench,
+  ShoppingBag, Palette, Phone, Mail, MapPin,
 } from "lucide-react";
 import Link from "next/link";
 import RequestQuoteModal from "@/components/RequestQuoteModal";
+import FeaturedProducts from "@/components/FeaturedProducts";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Founders & Footsteps — Ghana's All-in-One Service Platform",
+  description: "Construction, car rentals, vehicle sales, events, travel, tech repairs, logistics, salon, graphic design, and marketplace. One trusted brand. Based in Accra, Ghana.",
+};
 
 export default function HomePage() {
   const serviceLines = [
-    { name: "Construction & Real Estate", slug: "construction", icon: Home, color: "#6b7280", description: "New builds, renovations, roofing, and full home remodels from start to finish.", features: ["New Home Construction", "Kitchen & Bathroom Renovation", "Roofing & Structural Work"] },
-    { name: "Car Services", slug: "car-rental", icon: Car, color: "#3b82f6", description: "Quality car rental and trusted pre-owned vehicle sales across Ghana.", features: ["Short & Long-Term Rentals", "Pre-Owned Vehicle Sales", "Airport & City Transfers"] },
-    { name: "Catering & Events", slug: "catering-events", icon: Utensils, color: "#f59e0b", description: "Full event planning and catering — from small gatherings to major celebrations.", features: ["Wedding Planning", "Corporate Events & Launches", "Custom Menus & Buffets"] },
-    { name: "Global Logistics", slug: "logistics", icon: Truck, color: "#10b981", description: "Reliable shipping, warehousing, and last-mile delivery across Ghana and beyond.", features: ["International Freight", "Domestic Delivery", "Warehousing & Storage"] },
-    { name: "Tech Repairs", slug: "tech-repairs", icon: Wrench, color: "#8b5cf6", description: "Fast, honest repairs for phones, laptops, tablets, and all electronics.", features: ["Phone & Tablet Screen Repairs", "Laptop & PC Servicing", "Data Recovery"] },
-    { name: "Travel & Trips", slug: "travel-trips", icon: Plane, color: "#06b6d4", description: "Handpicked travel packages to top destinations — flights, hotels, and tours included.", features: ["Holiday & Group Packages", "Hotel & Flight Bookings", "Guided Tours"] },
-    { name: "Salon & Beauty", slug: "salon-beauty", icon: Scissors, color: "#d946ef", description: "Professional salon services so you always look and feel your best.", features: ["Hair Styling & Braiding", "Spa & Nail Treatments", "Bridal Packages"] },
-    { name: "Graphic Design", slug: "graphic-design", icon: Palette, color: "#f97316", description: "Logos, branding, print, and digital design that makes your business stand out.", features: ["Logo & Brand Identity", "Social Media Graphics", "Print & Packaging Design"] },
-    { name: "Online Marketplace", slug: "marketplace", icon: ShoppingBag, color: "#ef4444", description: "Shop phones, laptops, TVs, appliances, machinery, and more — all in one place.", features: ["Phones & Laptops", "Home Appliances & TVs", "Fast Delivery in Accra"] },
-  ];
-
-  const testimonials = [
-    { name: "Kwame Mensah", role: "Homeowner, East Legon", rating: 5, comment: "The construction team handled everything from permits to final paint. Honest pricing, no hidden charges, and they finished on time. I'd use them again without hesitation.", service: "Construction" },
-    { name: "Ama Boateng", role: "Event Coordinator, Accra", rating: 5, comment: "I planned my sister's wedding through Founders & Footsteps — catering, décor, travel for the guests. One team, one bill. Everything was perfect on the day.", service: "Catering & Events" },
-    { name: "David Asante", role: "Business Owner, Kumasi", rating: 5, comment: "They shipped a container from China and delivered straight to my shop. Tracked every step. The rates were fair and the customs clearance was handled for me.", service: "Logistics" },
+    {
+      name: "Construction & Real Estate",
+      slug: "construction", icon: Home, color: "#1e40af",
+      description: "New builds, renovations, roofing, and property sales.",
+      features: ["New Home Construction", "Renovation & Remodelling", "Property Sales & Rentals"],
+    },
+    {
+      name: "Car Services",
+      slug: "car-rental", icon: Car, color: "#1e40af",
+      description: "Rent a car, buy a vehicle, or find genuine spare parts.",
+      features: ["Short & Long-Term Rentals", "New & Used Vehicle Sales", "Genuine Spare Parts"],
+    },
+    {
+      name: "Catering & Events",
+      slug: "catering-events", icon: Utensils, color: "#1e40af",
+      description: "Full event planning and catering for any occasion.",
+      features: ["Wedding Planning", "Corporate Events", "Custom Menus & Buffets"],
+    },
+    {
+      name: "Global Logistics",
+      slug: "logistics", icon: Truck, color: "#1e40af",
+      description: "Shipping, warehousing, and delivery with real-time tracking.",
+      features: ["International Freight", "Domestic Delivery", "Live Shipment Tracking"],
+    },
+    {
+      name: "Tech Repairs & IT",
+      slug: "tech-repairs", icon: Wrench, color: "#1e40af",
+      description: "Device repairs, software development, and IT solutions.",
+      features: ["Phone & Laptop Repairs", "Software Development", "Networking & IT Support"],
+    },
+    {
+      name: "Travel & Trips",
+      slug: "travel-trips", icon: Plane, color: "#1e40af",
+      description: "Curated travel packages with flights, hotels, and guides.",
+      features: ["Holiday & Group Packages", "Hotel & Flight Bookings", "Guided Tours"],
+    },
+    {
+      name: "Salon & Beauty",
+      slug: "salon-beauty", icon: Scissors, color: "#1e40af",
+      description: "Professional salon services for all occasions.",
+      features: ["Hair Styling & Braiding", "Spa & Nail Treatments", "Bridal Packages"],
+    },
+    {
+      name: "Graphic Design",
+      slug: "graphic-design", icon: Palette, color: "#1e40af",
+      description: "Logos, branding, and design that makes you stand out.",
+      features: ["Logo & Brand Identity", "Social Media Graphics", "Print & Packaging"],
+    },
+    {
+      name: "Online Marketplace",
+      slug: "marketplace", icon: ShoppingBag, color: "#1e40af",
+      description: "Phones, laptops, appliances, and more. Fast delivery.",
+      features: ["Phones & Laptops", "Home Appliances & TVs", "Fast Delivery in Accra"],
+    },
   ];
 
   return (
     <div className="min-h-screen bg-white">
 
-      {/* ── Hero ────────────────────────────────────────────────── */}
-      <section className="relative min-h-[700px] flex items-center overflow-hidden">
-        <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1920&q=80')" }}>
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-900/75 via-slate-900/55 to-slate-900/80" />
-        </div>
+      {/* ─────────────────────────────────────────────────────────────────
+          HERO — premium dark navy with subtle gold accent strip
+      ──────────────────────────────────────────────────────────────── */}
+      <section className="relative min-h-[680px] flex items-center overflow-hidden bg-[#0b1220]">
+        {/* Background image with dark overlay */}
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20"
+          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1920&q=80')" }}
+        />
+        {/* Subtle gold accent bar at top */}
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500" />
+
         <div className="relative z-10 container mx-auto px-4 pt-28 pb-20">
-          <div className="text-center max-w-4xl mx-auto">
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 px-5 py-2.5 rounded-full text-white/90 text-sm mb-8">
-              <CheckCircle className="w-4 h-4 text-emerald-400" />
-              <span>One trusted brand for every service you need</span>
+          <div className="max-w-3xl">
+            {/* Trust badge */}
+            <div className="inline-flex items-center gap-2.5 border border-amber-400/30 bg-amber-400/10 px-4 py-2 rounded-full text-amber-300 text-sm mb-7">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              Accra&apos;s trusted all-in-one service platform
             </div>
-            <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-[1.05] tracking-tight">
-              Build. Travel. Look Good.<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400">Live Without Stress.</span>
+
+            {/* Headline — clean, no rainbow gradients */}
+            <h1 className="text-5xl md:text-6xl font-bold text-white mb-5 leading-[1.07] tracking-tight">
+              Every service you need.<br />
+              <span className="text-amber-400">One trusted team.</span>
             </h1>
-            <p className="text-lg md:text-xl text-white/80 mb-10 max-w-2xl mx-auto leading-relaxed">
-              Founders &amp; Footsteps brings construction, car rental, catering, travel, logistics, tech repairs, salon, and shopping under one roof — so you deal with one team, not eight.
+
+            <p className="text-lg text-slate-300 mb-9 max-w-xl leading-relaxed">
+              From construction and car rentals to events, travel, tech repairs, and shopping —
+              Founders &amp; Footsteps handles everything so you don&apos;t have to juggle eight different vendors.
             </p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Link href="/marketplace" className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-4 rounded-full font-semibold text-base transition-all shadow-lg shadow-orange-500/30 flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5" /> Shop Marketplace
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/marketplace"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-sm transition-colors"
+              >
+                <ShoppingBag className="w-4 h-4" /> Explore Marketplace
               </Link>
-              <RequestQuoteModal topic="General Inquiry" buttonLabel="Get a free quote" className="bg-white hover:bg-slate-100 text-slate-900 px-8 py-4 rounded-full font-semibold text-base transition-all shadow-lg flex items-center gap-2" variant="outline" />
+              <Link
+                href="/services/car-rental"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-colors"
+              >
+                Discover Our Services <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            {/* Trust indicators */}
+            <div className="flex flex-wrap gap-6 mt-10 text-sm text-slate-400">
+              {["9 service divisions", "Fast delivery in Accra", "Secure Paystack payments", "Real human support"].map((t) => (
+                <div key={t} className="flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  {t}
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Vision strip ────────────────────────────────────────── */}
-      <section className="py-16 bg-slate-900 text-white">
-        <div className="container mx-auto px-4 text-center max-w-3xl">
-          <p className="text-sm uppercase tracking-[0.28em] text-blue-400 font-semibold mb-4">Our mission</p>
-          <h2 className="text-3xl md:text-4xl font-bold mb-5 leading-tight">
+      {/* ─────────────────────────────────────────────────────────────────
+          MISSION STRIP — clean navy, no gradient
+      ──────────────────────────────────────────────────────────────── */}
+      <section className="py-14 bg-[#0f172a]">
+        <div className="container mx-auto px-4 max-w-2xl text-center">
+          <p className="text-amber-400 font-semibold text-xs uppercase tracking-[0.28em] mb-3">Our mission</p>
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-4 leading-snug">
             Nobody should waste time hunting for reliable services.
           </h2>
-          <p className="text-white/70 text-lg leading-relaxed">
-            We started Founders &amp; Footsteps because we experienced the frustration first-hand — unreliable contractors, overpriced rentals, disorganised logistics. So we built one company that does it all properly.
+          <p className="text-slate-400 text-base leading-relaxed">
+            We built Founders &amp; Footsteps because we experienced the frustration first-hand —
+            unreliable contractors, overpriced rentals, disorganised logistics.
+            So we built one company that does it all properly.
           </p>
         </div>
       </section>
 
-      {/* ── Service lines ───────────────────────────────────────── */}
+      {/* ─────────────────────────────────────────────────────────────────
+          SERVICE LINES — clean card grid, consistent style
+      ──────────────────────────────────────────────────────────────── */}
       <section className="py-20 bg-slate-50">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-14">
-            <p className="text-blue-600 font-semibold text-sm uppercase tracking-wider mb-3">What we do</p>
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">Every Service Under One Roof</h2>
-            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Whether you are building a house, planning a wedding, shipping goods, or shopping for a new phone — we have a team for it.</p>
+          <div className="text-center mb-12">
+            <p className="text-blue-600 font-semibold text-xs uppercase tracking-[0.28em] mb-3">What we do</p>
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-3">Every Service Under One Roof</h2>
+            <p className="text-slate-500 max-w-xl mx-auto text-sm leading-relaxed">
+              Whether you&apos;re building a house, planning a wedding, shipping goods, or shopping for a new phone — we have a team for it.
+            </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {serviceLines.map((service) => (
               <Link
                 key={service.slug}
                 href={service.slug === "marketplace" ? "/marketplace" : `/services/${service.slug}`}
-                className="group relative bg-white rounded-2xl p-7 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 overflow-hidden"
+                className="group bg-white rounded-xl border border-slate-200 p-6 hover:border-blue-300 hover:shadow-lg transition-all duration-200"
               >
-                <div className="absolute top-0 right-0 w-28 h-28 rounded-full opacity-[0.07] group-hover:opacity-[0.12] transition-opacity -translate-x-4 -translate-y-4" style={{ backgroundColor: service.color }} />
-                <div className="w-14 h-14 rounded-xl flex items-center justify-center mb-5 shadow-sm" style={{ backgroundColor: `${service.color}15` }}>
-                  <service.icon className="w-7 h-7" style={{ color: service.color }} />
+                <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center mb-4">
+                  <service.icon className="w-5 h-5 text-white" />
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 mb-2">{service.name}</h3>
+                <h3 className="text-base font-bold text-slate-900 mb-1.5">{service.name}</h3>
                 <p className="text-slate-500 text-sm mb-4 leading-relaxed">{service.description}</p>
-                <ul className="space-y-1.5 mb-5">
-                  {service.features.map((f, i) => (
-                    <li key={i} className="flex items-center gap-2 text-sm text-slate-600">
-                      <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" style={{ color: service.color }} />
+                <ul className="space-y-1 mb-5">
+                  {service.features.map((f) => (
+                    <li key={f} className="flex items-center gap-2 text-xs text-slate-500">
+                      <span className="w-1 h-1 rounded-full bg-blue-400 flex-shrink-0" />
                       {f}
                     </li>
                   ))}
                 </ul>
-                <div className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: service.color }}>
-                  Learn more <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <div className="flex items-center gap-1 text-sm font-semibold text-blue-600 group-hover:gap-2 transition-all">
+                  Learn more <ArrowRight className="w-4 h-4" />
                 </div>
               </Link>
             ))}
@@ -106,91 +192,110 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Why us ──────────────────────────────────────────────── */}
-      <section className="py-20 bg-white">
+      {/* ─────────────────────────────────────────────────────────────────
+          WHY CHOOSE US — clean 4-column grid, no rainbow colours
+      ──────────────────────────────────────────────────────────────── */}
+      <section className="py-16 bg-white border-y border-slate-100">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-14">
-            <h2 className="text-4xl font-bold text-slate-900 mb-4">Why Clients Choose Us</h2>
-            <p className="text-slate-600 text-lg max-w-xl mx-auto">We are not the cheapest option — we are the most reliable one.</p>
+          <div className="text-center mb-10">
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">Why Clients Choose Us</h2>
+            <p className="text-slate-500 text-sm">We are not the cheapest option — we are the most reliable one.</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
-              { icon: Shield, title: "One Point of Contact", description: "One number to call, one team to manage. No juggling multiple vendors or chasing contractors.", color: "#2563eb" },
-              { icon: CheckCircle, title: "Work We Stand Behind", description: "Every service carries our name on it. We do not cut corners or disappear after payment.", color: "#059669" },
-              { icon: Clock, title: "We Respect Your Time", description: "Quotes are honest, timelines are realistic, and we communicate before problems happen.", color: "#d97706" },
-              { icon: Headphones, title: "Real Support", description: "Call or WhatsApp us directly. You will always reach a human who knows your project.", color: "#7c3aed" },
-            ].map((f, i) => (
-              <div key={i} className="bg-slate-50 rounded-2xl p-7 border border-slate-100 hover:shadow-md transition-all">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-5" style={{ backgroundColor: `${f.color}15` }}>
-                  <f.icon className="w-6 h-6" style={{ color: f.color }} />
+              { icon: Shield,     title: "One Point of Contact", desc: "One number, one team. No juggling multiple vendors or chasing contractors." },
+              { icon: CheckCircle, title: "Work We Stand Behind", desc: "Every service carries our name. We never cut corners or disappear after payment." },
+              { icon: Clock,      title: "We Respect Your Time", desc: "Honest quotes, realistic timelines, and we communicate before problems happen." },
+              { icon: Headphones, title: "Real Human Support",   desc: "Call or WhatsApp us directly. You will always reach someone who knows your project." },
+            ].map((f) => (
+              <div key={f.title} className="bg-slate-50 rounded-xl border border-slate-100 p-6">
+                <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center mb-4">
+                  <f.icon className="w-4 h-4 text-blue-600" />
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 mb-2">{f.title}</h3>
-                <p className="text-slate-500 text-sm leading-relaxed">{f.description}</p>
+                <h3 className="text-sm font-bold text-slate-900 mb-2">{f.title}</h3>
+                <p className="text-slate-500 text-xs leading-relaxed">{f.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── Testimonials ────────────────────────────────────────── */}
-      <section className="py-20 bg-slate-50">
+      {/* ─────────────────────────────────────────────────────────────────
+          FEATURED MARKETPLACE PRODUCTS — real data
+      ──────────────────────────────────────────────────────────────── */}
+      <section className="py-16 bg-slate-50">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-14">
-            <p className="text-blue-600 font-semibold text-sm uppercase tracking-wider mb-3">What clients say</p>
-            <h2 className="text-4xl font-bold text-slate-900">Real People. Real Projects.</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            {testimonials.map((t, i) => (
-              <div key={i} className="bg-white rounded-2xl p-7 border border-slate-100 shadow-sm hover:shadow-md transition-all">
-                <div className="flex items-center gap-0.5 mb-4">
-                  {[...Array(t.rating)].map((_, j) => <Star key={j} className="w-4 h-4 fill-amber-400 text-amber-400" />)}
-                </div>
-                <p className="text-slate-700 text-sm leading-relaxed mb-6 italic">&ldquo;{t.comment}&rdquo;</p>
-                <div className="border-t border-slate-100 pt-4">
-                  <p className="font-bold text-slate-900 text-sm">{t.name}</p>
-                  <p className="text-xs text-slate-500">{t.role} &middot; {t.service}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Contact strip ───────────────────────────────────────── */}
-      <section className="py-14 bg-white border-y border-slate-100">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-8 max-w-4xl mx-auto">
+          <div className="flex items-center justify-between mb-8">
             <div>
-              <h3 className="text-2xl font-bold text-slate-900 mb-1">Ready to get started?</h3>
-              <p className="text-slate-500">Call, WhatsApp, or email — we respond quickly.</p>
+              <p className="text-amber-600 font-semibold text-xs uppercase tracking-[0.28em] mb-1">Marketplace picks</p>
+              <h2 className="text-2xl font-bold text-slate-900">Featured Products</h2>
             </div>
-            <div className="flex flex-wrap gap-4 text-sm">
-              <a href="tel:0261404904" className="flex items-center gap-2 px-5 py-3 rounded-full bg-slate-900 text-white font-semibold hover:bg-blue-700 transition">
+            <Link href="/marketplace" className="hidden sm:flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-700">
+              View all products <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <FeaturedProducts />
+          <div className="text-center mt-8">
+            <Link
+              href="/marketplace"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-slate-900 hover:bg-blue-700 text-white font-semibold text-sm transition-colors"
+            >
+              <ShoppingBag className="w-4 h-4" /> Browse Full Marketplace
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────────
+          CONTACT STRIP — clean, no emoji, professional
+      ──────────────────────────────────────────────────────────────── */}
+      <section className="py-14 bg-white border-t border-slate-100">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-7 max-w-4xl mx-auto">
+            <div>
+              <h3 className="text-xl font-bold text-slate-900 mb-1">Ready to get started?</h3>
+              <p className="text-slate-500 text-sm">Call, WhatsApp, or email us — we respond within 2 hours.</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <a href="tel:0261404904" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-900 text-white font-semibold text-sm hover:bg-blue-700 transition-colors">
                 <Phone className="w-4 h-4" /> 0261404904
               </a>
-              <a href="https://wa.me/233257664762" target="_blank" rel="noreferrer" className="flex items-center gap-2 px-5 py-3 rounded-full border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition">
-                <Heart className="w-4 h-4 text-emerald-500" /> WhatsApp
+              <a href="https://wa.me/233257664762" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">
+                <Phone className="w-4 h-4 text-green-600" /> WhatsApp
               </a>
-              <a href="mailto:phrimpongkelvin@gmail.com" className="flex items-center gap-2 px-5 py-3 rounded-full border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition">
-                <Mail className="w-4 h-4 text-blue-500" /> Email us
+              <a href="mailto:phrimpongkelvin@gmail.com" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">
+                <Mail className="w-4 h-4 text-blue-500" /> Email Us
               </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── CTA ─────────────────────────────────────────────────── */}
-      <section className="py-20 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white">
-        <div className="container mx-auto px-4 text-center max-w-3xl">
-          <h2 className="text-4xl md:text-5xl font-bold mb-5 leading-tight">One account.<br />Every service.</h2>
-          <p className="text-white/70 text-lg mb-10">
-            Join Ghanaians who have stopped juggling vendors. Create a free account and book, order, or get a quote in minutes.
+      {/* ─────────────────────────────────────────────────────────────────
+          FINAL CTA — navy, gold accent button
+      ──────────────────────────────────────────────────────────────── */}
+      <section className="py-20 bg-[#0b1220]">
+        <div className="container mx-auto px-4 text-center max-w-2xl">
+          {/* Gold accent line */}
+          <div className="w-12 h-1 bg-amber-400 rounded mx-auto mb-6" />
+          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4 leading-snug">
+            One account.<br />Every service.
+          </h2>
+          <p className="text-slate-400 mb-8 text-sm leading-relaxed max-w-lg mx-auto">
+            Create a free account and book, order, or get a quote in minutes.
+            No need to deal with eight different vendors ever again.
           </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <Link href="/auth/signup" className="bg-white text-slate-900 px-8 py-4 rounded-full font-bold text-base hover:bg-blue-50 transition shadow-lg">
-              Create Free Account
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link
+              href="/auth/signup"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-sm transition-colors"
+            >
+              Create Free Account <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link href="/contact" className="border border-white/30 text-white px-8 py-4 rounded-full font-semibold text-base hover:bg-white/10 transition flex items-center gap-2">
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg border border-white/20 text-white font-semibold text-sm hover:bg-white/10 transition-colors"
+            >
               <MapPin className="w-4 h-4" /> Find Us
             </Link>
           </div>

@@ -82,7 +82,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             <div className="flex items-center gap-2 mb-6 text-sm"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> In stock ({product.inStock ?? "many"})</div>
             <div className="flex flex-col sm:flex-row gap-3 mb-8">
               <AddToCartButton product={product} />
-              <Link href="/cart" className="px-6 py-3.5 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 text-center">Buy now</Link>
+              <AddToCartButton product={product} buyNow />
             </div>
             <div className="grid grid-cols-3 gap-3 pt-6 border-t border-slate-100">
               <div className="text-center"><Truck className="w-5 h-5 mx-auto text-slate-600 mb-1" /><p className="text-xs text-slate-600">Free delivery over GH₵500</p></div>

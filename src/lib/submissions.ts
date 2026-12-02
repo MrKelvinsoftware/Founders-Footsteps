@@ -133,3 +133,36 @@ export async function pendingCount(type?: SubmissionType): Promise<number> {
   const all = await getSubmissions(type ? { type } : undefined);
   return all.filter((s) => s.status === "pending").length;
 }
+
+/**
+ * Verify a Paystack payment server-side AND create the marketplace order in
+ * one atomic call. The server recomputes the total from the DB, verifies the
+ * transaction with Paystack, checks idempotency, decrements stock, and only
+ * then creates the order. Returns the tracking number on success.
+ *
+ * Use this instead of addSubmission() for marketplace checkout after a real
+ * Paystack success callback.
+ */
+export async function verifyAndCreateOrder(data: {
+  reference: string;
+  items: Array<{ productId: string; name: string; quantity: number; price: number }>;
+  delivery: { region: string; address: string };
+  customer: { firstName: string; lastName: string; email: string; phone: string };
+  summary?: string;
+}): Promise<{ ok: boolean; trackingNumber?: string; error?: string }> {
+  try {
+    const res = await fetch("/api/payments/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!json.ok) return { ok: false, error: json.error ?? "Verification failed" };
+    return {
+      ok: true,
+      trackingNumber: (json.data as Record<string, unknown>).trackingNumber as string,
+    };
+  } catch {
+    return { ok: false, error: "Network error during payment verification" };
+  }
+}

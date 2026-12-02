@@ -32,15 +32,15 @@ const defaultBranding: BrandingData = {
   brandName: "Founders & Footsteps",
   tagline: "Apex Lifestyle Syndicate",
   brandColor: "#2563eb",
-  phone: "0261404904",
-  whatsapp: "0257664762",
-  email: "phrimpongkelvin@gmail.com",
+  phone: "",
+  whatsapp: "",
+  email: "",
   address: "Accra, Ghana",
   socialFacebook: "",
   socialInstagram: "",
   socialTwitter: "",
   socialTiktok: "",
-  footerText: "© 2026 Founders & Footsteps. All rights reserved.",
+  footerText: `© ${new Date().getFullYear()} Founders & Footsteps. All rights reserved.`,
 };
 
 export default function AdminBrandingPage() {

@@ -25,14 +25,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   // ── Loading screen ─────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0b0f17] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-white text-slate-900 flex items-center justify-center font-bold text-xl animate-pulse">
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg animate-pulse">
             F
           </div>
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">
-            Loading…
-          </p>
+          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Loading…</p>
         </div>
       </div>
     );
@@ -57,8 +55,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   // Show placeholder while redirect is in-flight (useEffect above handles it)
   if (!user || !isAdmin) {
     return (
-      <div className="min-h-screen bg-[#0b0f17] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-white/10 border-t-white/40 rounded-full animate-spin" />
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-white/10 border-t-white/40 rounded-full animate-spin" />
       </div>
     );
   }

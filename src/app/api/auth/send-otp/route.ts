@@ -2,11 +2,18 @@ import { db } from "@/db";
 import { users, otpCodes } from "@/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { sendOtpEmail } from "@/lib/email";
+import { rateLimit, getClientIp } from "@/lib/rateLimit";
 
 function gen6() { return Math.floor(100000 + Math.random() * 900000).toString(); }
 
 export async function POST(req: Request) {
   try {
+    // Rate limit OTP sending: max 5 per IP per 10 minutes
+    const ip = getClientIp(req);
+    if (rateLimit(ip, "send-otp", 5, 10 * 60 * 1000)) {
+      return Response.json({ error: "Too many requests. Please wait a few minutes." }, { status: 429 });
+    }
+
     const { email, type } = await req.json();
     if (!email || !type) return Response.json({ error: "email and type required" }, { status: 400 });
     const e = email.toLowerCase().trim();

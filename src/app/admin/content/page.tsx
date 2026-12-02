@@ -94,12 +94,12 @@ const pages: PageDef[] = [
     color: "#f59e0b",
     defaultData: {
       title: "Company Statistics",
-      subtitle: "Our impact in numbers",
+      subtitle: "Update these figures to reflect actual business performance.",
       sections: [
-        { heading: "250K+", body: "Happy Customers" },
-        { heading: "8", body: "Service Lines" },
-        { heading: "50+", body: "Countries Served" },
-        { heading: "98%", body: "Satisfaction Rate" },
+        { heading: "9", body: "Service Lines" },
+        { heading: "16", body: "Ghana Regions Served" },
+        { heading: "GHS", body: "Payments via Paystack" },
+        { heading: "24/7", body: "Customer Support" },
       ],
     },
   },

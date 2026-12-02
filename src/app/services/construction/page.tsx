@@ -361,7 +361,7 @@ export default function ConstructionPage() {
         </div>
         <div className="relative container mx-auto px-4 py-16">
           <p className="text-[11px] uppercase tracking-[0.28em] text-blue-300 font-semibold mb-3">Construction &amp; Real Estate</p>
-          <h1 className="font-display text-5xl md:text-6xl leading-[0.95] max-w-3xl">Build your dream home. Know the cost before you start.</h1>
+          <h1 className="font-display text-4xl md:text-5xl leading-tight max-w-3xl mb-4">Build your dream home. Know the cost before you start.</h1>
           <p className="text-white/70 mt-4 max-w-2xl">Real-time estimates based on 2026 Ghana construction market rates. All prices in Ghana Cedis.</p>
 
           {/* Mode tabs */}

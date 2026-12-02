@@ -137,7 +137,7 @@ export default function TravelTripsPage() {
         </div>
         <div className="relative container mx-auto px-4 py-20">
           <p className="text-[11px] uppercase tracking-[0.28em] text-cyan-300 font-semibold mb-4 flex items-center gap-2"><span className="w-6 h-[1px] bg-cyan-400" /> Travel desk · {trips.length} trips open</p>
-          <h1 className="font-display text-5xl md:text-7xl leading-[0.95] mb-5 max-w-4xl">Buy a slot. We handle the rest — flights, hotels, food, guides.</h1>
+          <h1 className="font-display text-4xl md:text-5xl leading-tight mb-5 max-w-3xl">Buy a slot. We handle the rest — flights, hotels, food, guides.</h1>
           <p className="text-white/70 text-lg max-w-2xl">Pick a trip below, choose your room and party size, and pay to lock your seat. Everything is packaged.</p>
         </div>
       </section>

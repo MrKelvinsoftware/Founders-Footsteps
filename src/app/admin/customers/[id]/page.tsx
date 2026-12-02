@@ -78,14 +78,44 @@ export default function CustomerDetailsPage({ params }: { params: Promise<{ id: 
     }
     setSending(true);
     try {
-      // In a real app, this would send to the user's inbox
-      // For now, we'll simulate it
-      flash(`Message sent to ${customer?.name}`);
-      setShowMessageModal(false);
-      setMessageTitle("");
-      setMessageBody("");
-    } catch (e) {
-      flash("Error sending message");
+      // Look up the user's ID from the users table via the customers API
+      // The customer detail page has the email; we need to find the userId
+      const searchRes = await fetch(`/api/admin/customers?search=${encodeURIComponent(email)}&limit=5`, {
+        credentials: "include",
+      });
+      const searchData = await searchRes.json();
+      const matchedUser = (searchData.customers || []).find(
+        (c: { email: string }) => c.email.toLowerCase() === email.toLowerCase()
+      );
+
+      if (!matchedUser?.id) {
+        flash("Could not find user account to send message to");
+        return;
+      }
+
+      const res = await fetch("/api/admin/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          action: "send_message",
+          userId: matchedUser.id,
+          title: messageTitle,
+          message: messageBody,
+          type: "system",
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        flash(`✓ Message sent to ${customer?.name}`);
+        setShowMessageModal(false);
+        setMessageTitle("");
+        setMessageBody("");
+      } else {
+        flash(`Error: ${data.error || "Failed to send"}`);
+      }
+    } catch {
+      flash("Network error sending message");
     } finally {
       setSending(false);
     }

@@ -1,13 +1,23 @@
 import {
-  ensureAdminSeeded,
+  syncAdminAccount,
   findUserByEmailOrPhone,
   verifyPassword,
   toSafeUser,
 } from "@/lib/auth";
 import { setSessionCookie } from "@/lib/session";
+import { rateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(req: Request) {
   try {
+    // Rate limit: max 10 attempts per IP per 15 minutes to prevent brute-force
+    const ip = getClientIp(req);
+    if (rateLimit(ip, "login", 10, 15 * 60 * 1000)) {
+      return Response.json(
+        { ok: false, error: "Too many login attempts. Please wait 15 minutes." },
+        { status: 429, headers: { "Retry-After": "900" } }
+      );
+    }
+
     const body = await req.json();
     const { email, password } = body as { email?: string; password?: string };
 
@@ -18,8 +28,8 @@ export async function POST(req: Request) {
       );
     }
 
-    // Ensure the built-in admin account exists before any lookup
-    await ensureAdminSeeded();
+    // Ensure the built-in admin account exists (and self-heals the password)
+    await syncAdminAccount();
 
     const user = await findUserByEmailOrPhone(email.trim());
     if (!user) {

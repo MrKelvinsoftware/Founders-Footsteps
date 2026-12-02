@@ -5,14 +5,20 @@ import { users } from "@/db/schema";
 import { eq, or } from "drizzle-orm";
 
 // ─────────────────────────────────────────────
-// Admin account config — set via env vars in production.
-// Fallbacks are intentionally weak so devs notice they need to override them.
+// Admin account config — credentials come ONLY from environment variables.
+// The actual password is never stored in source code. If the env vars are
+// missing the admin login is simply disabled (no weak fallbacks shipped).
 // ─────────────────────────────────────────────
-export const ADMIN_EMAIL =
-  process.env.ADMIN_EMAIL ?? "admin@foundersfootsteps.com";
+export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL ?? "")
+  .toLowerCase()
+  .trim();
 
-const ADMIN_PASSWORD =
-  process.env.ADMIN_PASSWORD ?? "ChangeMe_SetADMIN_PASSWORD_EnvVar!";
+/** Returns the configured admin password, or null when unset/too weak. */
+function getAdminPassword(): string | null {
+  const pw = process.env.ADMIN_PASSWORD;
+  if (!pw || pw.trim().length < 6) return null;
+  return pw;
+}
 
 // ─────────────────────────────────────────────
 // Types
@@ -47,27 +53,62 @@ export function toSafeUser(row: typeof users.$inferSelect): SafeUser {
 }
 
 // ─────────────────────────────────────────────
-// Ensure the fixed admin account exists in the DB.
-// Safe to call on every login attempt (idempotent).
+// Ensure the admin account exists AND stays in sync with the env-provided
+// password. Safe to call on every login attempt (idempotent + self-healing):
+//   • If the admin row is missing → create it with the env password.
+//   • If it exists but the stored hash no longer matches the env password
+//     (e.g. you rotated ADMIN_PASSWORD) → re-hash and update automatically.
+//   • If env vars are not set → admin login is disabled, logged once.
 // ─────────────────────────────────────────────
-export async function ensureAdminSeeded(): Promise<void> {
+export async function syncAdminAccount(): Promise<void> {
+  if (!ADMIN_EMAIL) {
+    console.error(
+      "[AUTH] ADMIN_EMAIL env var is not set — admin login is disabled."
+    );
+    return;
+  }
+
+  const adminPassword = getAdminPassword();
+  if (!adminPassword) {
+    console.error(
+      "[AUTH] ADMIN_PASSWORD env var is not set or is shorter than 6 characters — admin login is disabled."
+    );
+    return;
+  }
+
   const existing = await db
-    .select({ id: users.id })
+    .select({ id: users.id, passwordHash: users.passwordHash })
     .from(users)
     .where(eq(users.email, ADMIN_EMAIL))
     .limit(1);
 
-  if (existing.length > 0) return;
+  // ── Create the admin account if it doesn't exist ────────────────
+  if (existing.length === 0) {
+    const passwordHash = await bcrypt.hash(adminPassword, 12);
+    await db.insert(users).values({
+      email: ADMIN_EMAIL,
+      passwordHash,
+      firstName: "Admin",
+      lastName: "",
+      role: "admin",
+      emailVerified: true,
+    });
+    return;
+  }
 
-  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
-  await db.insert(users).values({
-    email: ADMIN_EMAIL,
-    passwordHash,
-    firstName: "Admin",
-    lastName: "",
-    role: "admin",
-    emailVerified: true,
-  });
+  // ── Self-heal: re-hash when the env password no longer matches ───
+  const storedHash = existing[0].passwordHash;
+  const matches = storedHash
+    ? await bcrypt.compare(adminPassword, storedHash)
+    : false;
+
+  if (!matches) {
+    const passwordHash = await bcrypt.hash(adminPassword, 12);
+    await db
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, existing[0].id));
+  }
 }
 
 // ─────────────────────────────────────────────

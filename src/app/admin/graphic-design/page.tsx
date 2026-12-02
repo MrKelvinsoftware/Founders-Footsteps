@@ -4,7 +4,7 @@ import { useState, useCallback } from "react";
 import Link from "next/link";
 import {
   ArrowLeft, Save, CheckCircle, Eye, EyeOff,
-  Palette, Sparkles, FileText, Layers, PenTool, RefreshCw
+  Palette, FileText, Layers, PenTool, RefreshCw
 } from "lucide-react";
 import { useAdminCms } from "@/lib/useAdminCms";
 
@@ -48,10 +48,10 @@ const defaultServices: DesignService[] = [
 ];
 
 const categories = [
-  { id: "branding", name: "Branding & Identity", icon: Sparkles, color: "#f97316" },
-  { id: "print", name: "Print Design", icon: FileText, color: "#3b82f6" },
-  { id: "digital", name: "Digital Design", icon: Layers, color: "#8b5cf6" },
-  { id: "packaging", name: "Packaging & Merch", icon: PenTool, color: "#10b981" },
+  { id: "branding", name: "Branding & Identity", icon: Palette },
+  { id: "print", name: "Print Design", icon: FileText },
+  { id: "digital", name: "Digital Design", icon: Layers },
+  { id: "packaging", name: "Packaging & Merch", icon: PenTool },
 ];
 
 export default function AdminGraphicDesignPage() {
@@ -89,7 +89,7 @@ export default function AdminGraphicDesignPage() {
                 <CheckCircle className="w-4 h-4" /> Saved
               </span>
             )}
-            <button onClick={saveConfig} disabled={saving} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-orange-600 text-white font-semibold hover:bg-orange-700 disabled:opacity-50">
+            <button onClick={saveConfig} disabled={saving} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-50">
               {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Changes
             </button>
           </div>
@@ -109,8 +109,8 @@ export default function AdminGraphicDesignPage() {
                 <button
                   key={cat.id}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-all ${
-                    isActive ? "bg-orange-600 text-white" : "hover:bg-slate-100 text-slate-700"
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left transition-colors ${
+                    isActive ? "bg-blue-600 text-white" : "hover:bg-slate-100 text-slate-700"
                   }`}
                 >
                   <span className="flex items-center gap-2">
@@ -125,9 +125,9 @@ export default function AdminGraphicDesignPage() {
             })}
           </nav>
           
-          <div className="mt-8 p-4 bg-orange-50 rounded-xl">
-            <div className="flex items-center gap-2 text-orange-600 mb-2">
-              <Palette className="w-5 h-5" />
+          <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
+            <div className="flex items-center gap-2 text-blue-600 mb-2">
+              <Palette className="w-4 h-4" />
               <span className="font-semibold text-sm">Quick Stats</span>
             </div>
             <p className="text-sm text-slate-600">

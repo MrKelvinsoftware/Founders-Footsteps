@@ -10,7 +10,7 @@ export default async function ServiceLinePage({ params }: { params: Promise<{ sl
           <div className="absolute inset-0 bg-gradient-to-b from-slate-900/70 via-slate-900/50 to-slate-900/70" />
         </div>
         <div className="relative z-10 container mx-auto px-4 text-center">
-          <h1 className="text-5xl font-bold text-white mb-4 capitalize">{slug.replace(/-/g, " ")}</h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-white mb-3 capitalize">{slug.replace(/-/g, " ")}</h1>
         </div>
       </section>
       <section className="py-20 bg-white">

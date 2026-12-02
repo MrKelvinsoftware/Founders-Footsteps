@@ -1,5 +1,6 @@
-// Paystack payment integration — client-side only
-// Live public key: pk_live_e7909114e62675083a23170caeafcd01973733e9
+// Paystack payment integration — client-side inline checkout.
+// Server-side verification happens in /api/payments/verify before any
+// order is created. Never trust the client callback alone.
 
 const PAYSTACK_KEY = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ?? "";
 
@@ -53,6 +54,9 @@ export interface PayOptions {
   metadata?: Record<string, unknown>;
   onSuccess: (reference: string, data?: Record<string, unknown>) => void | Promise<void>;
   onCancel?: () => void;
+  /** Called when the gateway could not be reached or is misconfigured.
+   *  The customer should be shown an error — no order should be created. */
+  onError?: (message: string) => void;
 }
 
 export function pay(opts: PayOptions): void {
@@ -60,18 +64,21 @@ export function pay(opts: PayOptions): void {
 
   const ref = opts.reference ?? `FF-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
-  // No key or manual mode — proceed without payment gateway
+  // Payments not configured — this is an error, not a silent success.
+  // The customer must be informed; no order should be created.
   if (!isPaymentsEnabled()) {
-    console.warn("[Paystack] Not configured — using manual reference:", ref);
-    opts.onSuccess(ref);
+    const msg = "Payment gateway is not configured. Please contact support.";
+    console.error("[Paystack]", msg);
+    opts.onError?.(msg);
     return;
   }
 
   preloadPaystack()
     .then(() => {
       if (!window.PaystackPop) {
-        console.warn("[Paystack] PaystackPop not available after load");
-        opts.onSuccess(`offline_${ref}`);
+        const msg = "Payment gateway failed to initialise. Please try again.";
+        console.error("[Paystack] PaystackPop not available after load");
+        opts.onError?.(msg);
         return;
       }
 
@@ -102,6 +109,8 @@ export function pay(opts: PayOptions): void {
         },
         channels: ["card", "bank", "ussd", "mobile_money", "bank_transfer"],
         callback: (response: { reference: string; status: string; trans: string; transaction: string }) => {
+          // This is a genuine Paystack success callback with a real reference.
+          // The server MUST still verify this reference before fulfilling the order.
           opts.onSuccess(response.reference, {
             status: response.status,
             transaction: response.trans || response.transaction,
@@ -116,8 +125,8 @@ export function pay(opts: PayOptions): void {
     })
     .catch((err) => {
       console.error("[Paystack] Failed to load:", err);
-      // Graceful degradation — allow order to proceed with manual reference
-      opts.onSuccess(`manual_${ref}`);
+      // Do NOT fake a success — surface the error so no bogus order is created.
+      opts.onError?.("Unable to load the payment gateway. Please check your connection and try again.");
     });
 }
 

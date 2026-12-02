@@ -3,6 +3,7 @@ import { users, submissions, inboxMessages } from "@/db/schema";
 import { desc, eq, or, ilike, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/session";
+import { sendEmail } from "@/lib/email";
 
 export async function GET(request: NextRequest) {
   const admin = await requireAdmin();
@@ -138,10 +139,58 @@ export async function POST(request: NextRequest) {
         return Response.json({ ok: false, error: "userId, title, and message are required" }, { status: 400 });
       }
 
+      // 1. Insert into site inbox so the customer sees it on the platform
       const [newMessage] = await db
         .insert(inboxMessages)
         .values({ userId, title, message, type, priority: "normal" })
         .returning();
+
+      // 2. Also send a real email so they see it even if they're not logged in
+      try {
+        const [targetUser] = await db
+          .select({ email: users.email, firstName: users.firstName, lastName: users.lastName })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1);
+
+        if (targetUser?.email) {
+          const customerName = `${targetUser.firstName || ""} ${targetUser.lastName || ""}`.trim() || "Valued Customer";
+          const emailHtml = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+<div style="max-width:580px;margin:32px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.08);">
+  <div style="background:#1e293b;padding:28px;text-align:center;">
+    <span style="color:#fff;font-size:20px;font-weight:700;">Founders &amp; Footsteps</span>
+  </div>
+  <div style="padding:32px;">
+    <h2 style="color:#1e293b;font-size:20px;font-weight:700;margin:0 0 4px;">Message from our team</h2>
+    <p style="color:#64748b;font-size:13px;margin:0 0 24px;">Hi ${customerName},</p>
+    <div style="background:#f8fafc;border-left:4px solid #2563eb;border-radius:8px;padding:20px;margin:0 0 24px;">
+      <p style="color:#1e293b;font-size:14px;font-weight:600;margin:0 0 8px;">${title}</p>
+      <p style="color:#475569;font-size:14px;line-height:1.6;margin:0;white-space:pre-wrap;">${message}</p>
+    </div>
+    <p style="color:#94a3b8;font-size:12px;text-align:center;margin:0;">
+      You can also view this message in your <a href="https://founders-footsteps.vercel.app/inbox" style="color:#2563eb;">site inbox</a>.
+    </p>
+  </div>
+  <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px;text-align:center;">
+    <p style="color:#94a3b8;font-size:11px;margin:0;">
+      Questions? Call <a href="tel:+233261404904" style="color:#2563eb;">0261404904</a> or WhatsApp <a href="https://wa.me/233257664762" style="color:#2563eb;">0257664762</a>
+    </p>
+    <p style="color:#cbd5e1;font-size:10px;margin:6px 0 0;">&copy; ${new Date().getFullYear()} Founders &amp; Footsteps &middot; Accra, Ghana</p>
+  </div>
+</div></body></html>`;
+
+          await sendEmail({
+            to: targetUser.email,
+            subject: title,
+            html: emailHtml,
+          });
+        }
+      } catch (emailErr) {
+        // Don't fail the whole request just because email failed
+        console.error("[CUSTOMERS] Reply email failed:", emailErr);
+      }
 
       return Response.json({ ok: true, message: newMessage });
     }

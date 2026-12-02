@@ -161,25 +161,13 @@ export default function GraphicDesignPage() {
   return (
     <div className="min-h-screen bg-[#fafaf7]">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-orange-600 via-orange-500 to-amber-500 text-white">
-        <div className="absolute inset-0 opacity-20">
-          <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <defs>
-              <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                <path d="M 10 0 L 0 0 0 10" fill="none" stroke="white" strokeWidth="0.5" />
-              </pattern>
-            </defs>
-            <rect width="100" height="100" fill="url(#grid)" />
-          </svg>
-        </div>
-        <div className="relative container mx-auto px-4 py-20">
-          <p className="text-[11px] uppercase tracking-[0.28em] text-orange-100 font-semibold mb-4 flex items-center gap-2">
-            <span className="w-6 h-[1px] bg-orange-200" /> Creative Studio
-          </p>
-          <h1 className="font-display text-5xl md:text-7xl leading-[0.95] mb-5 max-w-4xl">
-            Designs that tell your story and grow your brand.
+      <section className="bg-slate-900 text-white">
+        <div className="container mx-auto px-4 py-14">
+          <p className="text-[11px] uppercase tracking-[0.28em] text-amber-400 font-semibold mb-2">Creative Studio</p>
+          <h1 className="font-display text-4xl md:text-5xl leading-tight mb-4">
+            Designs that tell your story<br />and grow your brand.
           </h1>
-          <p className="text-white/80 text-lg max-w-2xl">
+          <p className="text-slate-400 text-base max-w-xl mb-6">
             From logo design to complete brand identities, social media graphics to packaging — our creative team delivers designs that stand out.
           </p>
         </div>
@@ -309,7 +297,7 @@ export default function GraphicDesignPage() {
           {/* Cart Sidebar */}
           <div className="lg:sticky lg:top-24 h-fit">
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-              <div className="bg-gradient-to-r from-orange-600 to-amber-500 px-6 py-4">
+              <div className="bg-slate-900 px-6 py-4">
                 <div className="flex items-center gap-2 text-white">
                   <Palette className="w-5 h-5" />
                   <h3 className="font-display text-lg">Your Quote</h3>

@@ -65,9 +65,9 @@ export default function CmsPage({ slug, fallback }: CmsPageProps) {
             >
               <ArrowLeft className="w-4 h-4" /> Back to home
             </Link>
-            <h1 className="text-5xl font-bold text-white mb-2">{data.title}</h1>
+            <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">{data.title}</h1>
             {data.subtitle && (
-              <p className="text-xl text-white/80 max-w-2xl">{data.subtitle}</p>
+              <p className="text-base text-white/80 max-w-2xl">{data.subtitle}</p>
             )}
           </div>
         </section>

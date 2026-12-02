@@ -66,19 +66,19 @@ function TrackContent() {
   const conf = shipment ? STATUS_CONFIG[shipment.currentStatus] : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+    <div className="min-h-screen bg-slate-950">
       {/* Header */}
-      <div className="border-b border-white/10">
+      <div className="border-b border-slate-800">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 text-white/80 hover:text-white transition-colors">
-            <div className="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center font-bold text-sm">F</div>
+            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-sm">F</div>
             <span className="font-semibold text-sm hidden sm:block">Founders &amp; Footsteps</span>
           </Link>
-          <div className="flex items-center gap-2 text-white/60 text-sm">
+          <div className="flex items-center gap-2 text-slate-400 text-sm">
             <Package className="w-4 h-4" />
             <span>Shipment Tracker</span>
           </div>
-          <Link href="/" className="text-white/60 hover:text-white text-sm flex items-center gap-1.5">
+          <Link href="/" className="text-slate-400 hover:text-white text-sm flex items-center gap-1.5">
             <Home className="w-4 h-4" /> Home
           </Link>
         </div>
@@ -87,37 +87,37 @@ function TrackContent() {
       <div className="container mx-auto px-4 py-10 max-w-2xl">
         {/* Hero search */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-500/20 border border-blue-400/30 mb-5">
-            <Package className="w-8 h-8 text-blue-400" />
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 mb-4">
+            <Package className="w-6 h-6 text-blue-400" />
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">Track Your Shipment</h1>
+          <h1 className="text-2xl font-bold text-white mb-1">Track Your Shipment</h1>
           <p className="text-slate-400 text-sm">Enter your tracking number to see real-time updates</p>
         </div>
 
         {/* Search box */}
-        <div className="bg-white/5 border border-white/10 backdrop-blur-sm rounded-2xl p-5 mb-6">
+        <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 mb-5">
           <div className="flex gap-3">
             <div className="flex-1 relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
                 value={trackingInput}
                 onChange={e => setTrackingInput(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && search()}
                 placeholder="e.g. SM024T250826VKN1"
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400 text-sm font-mono uppercase"
+                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 text-sm font-mono uppercase"
               />
             </div>
             <button
               onClick={() => search()}
               disabled={loading}
-              className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center gap-2 disabled:opacity-50 transition-colors"
+              className="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center gap-2 disabled:opacity-50 transition-colors"
             >
               {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
               <span className="hidden sm:inline">Track</span>
             </button>
           </div>
-          <p className="text-xs text-slate-500 mt-3 text-center">
+          <p className="text-xs text-slate-500 mt-2.5 text-center">
             Your tracking number was sent to your email when the shipment was created
           </p>
         </div>
@@ -273,11 +273,11 @@ function TrackContent() {
             )}
 
             {/* Support */}
-            <div className="bg-blue-600/10 border border-blue-500/20 rounded-2xl p-4 text-center">
-              <p className="text-blue-300 text-sm mb-2">Need help with your shipment?</p>
+            <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 text-center">
+              <p className="text-slate-400 text-sm mb-2">Need help with your shipment?</p>
               <div className="flex flex-wrap gap-2 justify-center">
-                <a href="tel:+233261404904" className="px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">📞 Call 0261404904</a>
-                <a href="https://wa.me/233257664762" target="_blank" rel="noreferrer" className="px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors">💬 WhatsApp</a>
+                <a href="tel:+233261404904" className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">Call 0261404904</a>
+                <a href="https://wa.me/233257664762" target="_blank" rel="noreferrer" className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors">WhatsApp</a>
               </div>
             </div>
           </div>
@@ -290,15 +290,15 @@ function TrackContent() {
               <p>Enter a tracking number above to get started.</p>
               <p>Your tracking number was included in your confirmation email.</p>
             </div>
-            <div className="mt-6 grid grid-cols-3 gap-3">
+            <div className="mt-5 grid grid-cols-3 gap-2">
               {[
-                { icon: "🚢", label: "Sea Freight", ex: "SM024T..." },
-                { icon: "✈️", label: "Air Freight", ex: "AF0..." },
-                { icon: "🚚", label: "Domestic", ex: "DOM..." },
+                { icon: Ship, label: "Sea Freight", ex: "SM024T…" },
+                { icon: Plane, label: "Air Freight", ex: "AF0…" },
+                { icon: Truck, label: "Domestic", ex: "DOM…" },
               ].map(t => (
-                <div key={t.label} className="bg-white/5 border border-white/10 rounded-xl p-3 text-center">
-                  <div className="text-2xl mb-1">{t.icon}</div>
-                  <p className="text-white text-xs font-semibold">{t.label}</p>
+                <div key={t.label} className="bg-slate-900 border border-slate-800 rounded-lg p-3 text-center">
+                  <t.icon className="w-5 h-5 text-slate-500 mx-auto mb-1" />
+                  <p className="text-white text-xs font-medium">{t.label}</p>
                   <p className="text-slate-500 text-[10px]">{t.ex}</p>
                 </div>
               ))}

@@ -175,46 +175,34 @@ export default function TechRepairsPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-violet-900 via-purple-900 to-slate-900 text-white">
-        <div className="absolute inset-0">
-          <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-violet-500/10 blur-3xl" />
-          <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-blue-500/10 blur-3xl" />
-        </div>
-        <div className="relative container mx-auto px-4 py-16">
-          <div className="max-w-4xl">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-500/20 border border-violet-400/30 text-violet-200 text-sm mb-5">
-              <Zap className="w-4 h-4" />
-              <span>TechFix Ghana — Part of Founders &amp; Footsteps</span>
-            </div>
-            <h1 className="font-display text-5xl md:text-6xl leading-[0.95] mb-4">
-              Device Repairs.<br />
-              <span className="text-violet-300">Software. Apps. Web.</span><br />
-              IT Solutions.
-            </h1>
-            <p className="text-white/70 text-lg max-w-2xl mb-8">
-              From cracked phone screens to full enterprise software — TechFix Ghana is your one-stop technology partner. Certified engineers, guaranteed work, fast turnaround.
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <a href="#book" className="px-6 py-3.5 rounded-full bg-violet-500 hover:bg-violet-600 text-white font-semibold flex items-center gap-2 transition-colors shadow-lg shadow-violet-500/30">
-                Book a Service <ArrowRight className="w-4 h-4" />
-              </a>
-              <a href="tel:+233261404904" className="px-6 py-3.5 rounded-full bg-white/10 border border-white/20 text-white font-semibold hover:bg-white/20 transition-colors flex items-center gap-2">
-                <Phone className="w-4 h-4" /> Call Now
-              </a>
-            </div>
+      <section className="bg-slate-900 text-white">
+        <div className="container mx-auto px-4 py-14">
+          <p className="text-[11px] uppercase tracking-[0.28em] text-amber-400 font-semibold mb-2">TechFix Ghana — Part of Founders &amp; Footsteps</p>
+          <h1 className="font-display text-4xl md:text-5xl leading-tight mb-4">
+            Device Repairs. Software. Apps.<br />
+            <span className="text-blue-400">IT Solutions.</span>
+          </h1>
+          <p className="text-slate-400 text-base max-w-2xl mb-6">
+            From cracked phone screens to full enterprise software — TechFix Ghana is your one-stop technology partner. Certified engineers, guaranteed work, fast turnaround.
+          </p>
+          <div className="flex flex-wrap gap-3 mb-10">
+            <a href="#book" className="px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold flex items-center gap-2 transition-colors text-sm">
+              Book a Service <ArrowRight className="w-4 h-4" />
+            </a>
+            <a href="tel:+233261404904" className="px-6 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white font-semibold hover:bg-white/20 transition-colors flex items-center gap-2 text-sm">
+              <Phone className="w-4 h-4" /> Call Now
+            </a>
           </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
               { n: "5,000+", l: "Devices Repaired" },
-              { n: "200+", l: "Apps Delivered" },
+              { n: "200+",   l: "Apps Delivered" },
               { n: "90-Day", l: "Repair Warranty" },
-              { n: "24h", l: "Avg. Turnaround" },
+              { n: "24h",    l: "Avg. Turnaround" },
             ].map(s => (
-              <div key={s.l} className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
-                <p className="font-display text-2xl text-white">{s.n}</p>
-                <p className="text-white/60 text-xs mt-1">{s.l}</p>
+              <div key={s.l} className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
+                <p className="font-bold text-xl text-white">{s.n}</p>
+                <p className="text-slate-400 text-xs mt-1">{s.l}</p>
               </div>
             ))}
           </div>
@@ -393,7 +381,7 @@ export default function TechRepairsPage() {
               </div>
 
               {/* TechFix contract link */}
-              <div className="bg-gradient-to-br from-violet-600 to-purple-700 rounded-2xl p-5 text-white">
+              <div className="bg-slate-800 border border-slate-700 rounded-xl p-5 text-white">
                 <Award className="w-6 h-6 text-violet-200 mb-2" />
                 <p className="font-semibold mb-1">Enterprise Contracts</p>
                 <p className="text-violet-200 text-xs mb-3">For ongoing maintenance agreements and bulk projects, we offer structured pricing from USD $3,000 / GH₵46,500.</p>

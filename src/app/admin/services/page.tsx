@@ -8,12 +8,12 @@ import { getSubmissions } from "@/lib/submissions";
 const lines = [
   { key: "construction", name: "Construction & Real Estate", icon: Home, color: "#64748b", href: "/services/construction", cms: "/admin/content?slug=construction-info", blurb: "New builds, renovations, roofing. Quote requests land in Bookings." },
   { key: "marketplace", name: "Marketplace", icon: ShoppingBag, color: "#ef4444", href: "/marketplace", cms: "/admin/products", blurb: "Orders flow in automatically. Manage the catalogue from Products." },
-  { key: "car-rental", name: "Car Services", icon: Car, color: "#2563eb", href: "/services/car-rental", cms: "/admin/cars", blurb: "Rentals and sales. Manage vehicles from the Cars CMS." },
+  { key: "car-rental", name: "Car Services", icon: Car, color: "#2563eb", href: "/services/car-rental", cms: "/admin/cars", blurb: "Rentals, vehicle sales, spare parts — all on one page. Manage vehicles from the Cars CMS." },
   { key: "event", name: "Catering & Events", icon: Utensils, color: "#d97706", href: "/services/catering-events", cms: "/admin/content?slug=catering-events-info", blurb: "Menu-driven quotes with live totals. See them in Bookings." },
   { key: "travel", name: "Travel & Trips", icon: Plane, color: "#0891b2", href: "/services/travel-trips", cms: "/admin/trips", blurb: "Publish trips from the Trips CMS; slot bookings appear instantly." },
   { key: "salon", name: "Salon & Beauty", icon: Scissors, color: "#c026d3", href: "/services/salon-beauty", cms: "/admin/content?slug=salon-beauty-info", blurb: "Appointment bookings with online or pay-at-shop options." },
-  { key: "logistics", name: "Logistics", icon: Truck, color: "#059669", href: "/services/logistics", cms: "/admin/logistics", blurb: "Full CMS for domestic, international, warehousing, and freight pricing." },
-  { key: "tech-repair", name: "Tech Repairs", icon: Wrench, color: "#7c3aed", href: "/services/tech-repairs", cms: "/admin/content?slug=tech-repairs-info", blurb: "Device repair tickets with pickup option." },
+  { key: "logistics", name: "Logistics", icon: Truck, color: "#059669", href: "/services/logistics", cms: "/admin/logistics", blurb: "Domestic, international, warehousing, freight, and shipment tracking — all on one page." },
+  { key: "tech-repair", name: "Tech & IT Solutions", icon: Wrench, color: "#7c3aed", href: "/services/tech-repairs", cms: "/admin/projects?type=tech-repair", blurb: "Device repairs + software dev + networking. Project inquiries go to Projects." },
   { key: "graphic-design", name: "Graphic Design", icon: Palette, color: "#f97316", href: "/services/graphic-design", cms: "/admin/graphic-design", blurb: "Logos, branding, print & digital design. Manage pricing from the CMS." },
 ];
 

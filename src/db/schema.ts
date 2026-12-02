@@ -349,3 +349,240 @@ export const broadcastReads = pgTable(
     uniqueIndex("broadcast_reads_unique_idx").on(t.broadcastId, t.userId),
   ]
 );
+
+
+// ─────────────────────────────────────────────
+// PAYMENTS  (separate from order/booking status)
+// One submission can have multiple payment attempts.
+// ─────────────────────────────────────────────
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    submissionId: uuid("submission_id").references(() => submissions.id, { onDelete: "cascade" }),
+    reference: text("reference").notNull().unique(),
+    provider: text("provider").notNull().default("paystack"),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    currency: text("currency").notNull().default("GHS"),
+    status: text("status").notNull().default("pending"),
+    gatewayResponse: jsonb("gateway_response"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("payments_submission_idx").on(t.submissionId),
+    index("payments_status_idx").on(t.status),
+    uniqueIndex("payments_reference_idx").on(t.reference),
+  ]
+);
+
+// ─────────────────────────────────────────────
+// QUOTATIONS  (quotes for project inquiries, services)
+// ─────────────────────────────────────────────
+export const quotations = pgTable(
+  "quotations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reference: text("reference").notNull().unique(),
+    inquiryId: uuid("inquiry_id"),
+    submissionId: uuid("submission_id").references(() => submissions.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    items: jsonb("items"),
+    subtotal: numeric("subtotal", { precision: 12, scale: 2 }),
+    laborCost: numeric("labor_cost", { precision: 12, scale: 2 }),
+    tax: numeric("tax", { precision: 12, scale: 2 }),
+    discount: numeric("discount", { precision: 12, scale: 2 }),
+    total: numeric("total", { precision: 12, scale: 2 }).notNull(),
+    currency: text("currency").notNull().default("GHS"),
+    validUntil: timestamp("valid_until", { withTimezone: true }),
+    status: text("status").notNull().default("draft"),
+    terms: text("terms"),
+    notes: text("notes"),
+    customerEmail: text("customer_email"),
+    customerName: text("customer_name"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("quotations_inquiry_idx").on(t.inquiryId),
+    index("quotations_status_idx").on(t.status),
+    uniqueIndex("quotations_reference_idx").on(t.reference),
+  ]
+);
+
+// ─────────────────────────────────────────────
+// PROJECT INQUIRIES  (custom projects: software, construction, events, design, IT)
+// Separate from marketplace orders and service bookings.
+// ─────────────────────────────────────────────
+export const projectInquiries = pgTable(
+  "project_inquiries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reference: text("reference").notNull().unique(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    category: text("category").notNull(),
+    title: text("title"),
+    description: text("description").notNull(),
+    requirements: jsonb("requirements"),
+    deliverables: text("deliverables"),
+    budgetMin: numeric("budget_min", { precision: 12, scale: 2 }),
+    budgetMax: numeric("budget_max", { precision: 12, scale: 2 }),
+    currency: text("currency").notNull().default("GHS"),
+    expectedTimeline: text("expected_timeline"),
+    status: text("status").notNull().default("new"),
+    assignedTo: text("assigned_to"),
+    priority: text("priority").notNull().default("normal"),
+    notes: text("notes"),
+    quotationId: uuid("quotation_id"),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    email: text("email"),
+    phone: text("phone"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("project_inquiries_category_idx").on(t.category),
+    index("project_inquiries_status_idx").on(t.status),
+    index("project_inquiries_email_idx").on(t.email),
+    uniqueIndex("project_inquiries_reference_idx").on(t.reference),
+  ]
+);
+
+// ─────────────────────────────────────────────
+// VEHICLES  (car sales + rental listings)
+// ─────────────────────────────────────────────
+export const vehicles = pgTable(
+  "vehicles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    type: text("type").notNull().default("sale"),
+    make: text("make").notNull(),
+    model: text("model").notNull(),
+    year: integer("year"),
+    trim: text("trim"),
+    condition: text("condition"),
+    mileage: integer("mileage"),
+    fuelType: text("fuel_type"),
+    transmission: text("transmission"),
+    engineCapacity: text("engine_capacity"),
+    color: text("color"),
+    vin: text("vin"),
+    location: text("location"),
+    price: numeric("price", { precision: 12, scale: 2 }).notNull(),
+    description: text("description"),
+    specifications: jsonb("specifications"),
+    images: jsonb("images"),
+    features: jsonb("features"),
+    availability: text("availability").notNull().default("available"),
+    isActive: boolean("is_active").notNull().default(true),
+    metadata: jsonb("metadata"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("vehicles_type_idx").on(t.type),
+    index("vehicles_make_model_idx").on(t.make, t.model),
+    index("vehicles_availability_idx").on(t.availability),
+    index("vehicles_active_idx").on(t.isActive),
+  ]
+);
+
+// ─────────────────────────────────────────────
+// VEHICLE INQUIRIES  (test drives, inspections, purchase/rental inquiries)
+// ─────────────────────────────────────────────
+export const vehicleInquiries = pgTable(
+  "vehicle_inquiries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    vehicleId: uuid("vehicle_id"),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    type: text("type").notNull().default("inquiry"),
+    message: text("message"),
+    preferredDate: timestamp("preferred_date", { withTimezone: true }),
+    status: text("status").notNull().default("pending"),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    email: text("email"),
+    phone: text("phone"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("vehicle_inquiries_vehicle_idx").on(t.vehicleId),
+    index("vehicle_inquiries_status_idx").on(t.status),
+  ]
+);
+
+// ─────────────────────────────────────────────
+// SUPPORT CONVERSATIONS  (customer messaging — separate from orders/bookings)
+// ─────────────────────────────────────────────
+export const supportConversations = pgTable(
+  "support_conversations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reference: text("reference").notNull().unique(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    category: text("category").notNull().default("general"),
+    priority: text("priority").notNull().default("normal"),
+    status: text("status").notNull().default("new"),
+    assignedTo: text("assigned_to"),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    email: text("email"),
+    phone: text("phone"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("support_conv_user_idx").on(t.userId),
+    index("support_conv_status_idx").on(t.status),
+    index("support_conv_category_idx").on(t.category),
+    uniqueIndex("support_conv_reference_idx").on(t.reference),
+  ]
+);
+
+// ─────────────────────────────────────────────
+// SUPPORT MESSAGES  (individual messages within a conversation)
+// ─────────────────────────────────────────────
+export const supportMessages = pgTable(
+  "support_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => supportConversations.id, { onDelete: "cascade" }),
+    senderId: uuid("sender_id").references(() => users.id, { onDelete: "set null" }),
+    senderRole: text("sender_role").notNull().default("customer"),
+    message: text("message").notNull(),
+    attachments: jsonb("attachments"),
+    isInternal: boolean("is_internal").notNull().default(false),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("support_msg_conv_idx").on(t.conversationId)]
+);
+
+// ─────────────────────────────────────────────
+// AUDIT LOGS  (admin action tracking)
+// ─────────────────────────────────────────────
+export const auditLogs = pgTable(
+  "audit_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminId: uuid("admin_id").references(() => users.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    entityType: text("entity_type").notNull(),
+    entityId: text("entity_id"),
+    details: jsonb("details"),
+    ipAddress: text("ip_address"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("audit_admin_idx").on(t.adminId),
+    index("audit_entity_idx").on(t.entityType, t.entityId),
+  ]
+);

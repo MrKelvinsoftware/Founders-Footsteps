@@ -135,7 +135,7 @@ export default function CateringEventsPage() {
         </div>
         <div className="relative container mx-auto px-4 py-16">
           <p className="text-[11px] uppercase tracking-[0.28em] text-amber-300 font-semibold mb-3 flex items-center gap-2"><span className="w-6 h-[1px] bg-amber-400" /> Catering & events</p>
-          <h1 className="font-display text-5xl md:text-6xl leading-[0.95] max-w-3xl">Build your menu. Watch the price update as you go.</h1>
+          <h1 className="font-display text-4xl md:text-5xl leading-tight max-w-3xl mb-4">Build your menu. Watch the price update as you go.</h1>
           <p className="text-white/70 mt-4 max-w-2xl">Pick your dishes, drinks and add-ons — your running total is always visible on the right. Minimum package GH₵45,000 for 80–95 guests.</p>
         </div>
       </section>

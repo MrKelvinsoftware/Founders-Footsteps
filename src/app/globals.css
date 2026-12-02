@@ -11,6 +11,45 @@
     max-width: 100%;
     height: auto;
   }
+
+  /* ── Accessibility: visible focus indicators ─────────────────────────── */
+  :focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Remove outline for mouse users only */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* ── Accessible form labels ─────────────────────────────────────────── */
+  label {
+    cursor: pointer;
+  }
+
+  /* ── Prevent text overflow on small screens ─────────────────────────── */
+  h1, h2, h3, h4, h5, h6 {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  /* ── Comfortable minimum touch targets (Phase 26) ───────────────────── */
+  button, a, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Restore inline for text links so they don't force 44px height */
+  a:not(.btn-primary):not(.nav-link):not([class*="px-"]):not([class*="py-"]):not([class*="p-"]) {
+    min-height: unset;
+    min-width: unset;
+    display: inline;
+  }
 }
 
 /* Ensure mobile tables scroll horizontally instead of breaking layout */
@@ -33,4 +72,127 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* Hide scrollbar but keep scrollability (e.g. horizontal filter bars) */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Font display utility ─────────────────────────────────────────────── */
+.font-display {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/* ── Design system button ─────────────────────────────────────────────── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 9999px;
+  background-color: #2563eb;
+  color: white;
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: background-color 150ms, transform 150ms, box-shadow 150ms;
+  text-decoration: none;
+  min-height: 44px;
+}
+.btn-primary:hover {
+  background-color: #1d4ed8;
+  box-shadow: 0 4px 12px rgb(37 99 235 / 0.3);
+}
+.btn-primary:active {
+  transform: scale(0.97);
+}
+.btn-primary:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+/* ── Card utility ─────────────────────────────────────────────────────── */
+.card {
+  background: white;
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05);
+}
+
+/* ── Search input utility ─────────────────────────────────────────────── */
+.search-input {
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  background: white;
+  color: #0f172a;
+  font-size: 0.875rem;
+  transition: border-color 150ms, box-shadow 150ms;
+  min-height: 44px;
+}
+.search-input:focus {
+  outline: none;
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 0.1);
+}
+
+/* ── Animations ─────────────────────────────────────────────────────────── */
+@keyframes float-particle {
+  from { transform: translateY(0) scale(1); opacity: 0.4; }
+  to   { transform: translateY(-20px) scale(1.2); opacity: 0.8; }
+}
+
+@keyframes animate-slide-up {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+.animate-slide-up {
+  animation: animate-slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes growX {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@keyframes animate-rise {
+  from { transform: translateY(24px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+.animate-rise {
+  animation: animate-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Mobile responsive utilities ─────────────────────────────────────────── */
+@media (max-width: 640px) {
+  /* Prevent horizontal overflow on any grid that might escape */
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  /* Ensure product grids don't overflow on very small screens */
+  .grid {
+    min-width: 0;
+  }
+}
+
+/* ── Gradient text utility ────────────────────────────────────────────────── */
+.gradient-primary {
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+}
+
+/* ── Print styles ──────────────────────────────────────────────────────────── */
+@media print {
+  .no-print { display: none !important; }
+  nav, footer { display: none !important; }
 }

@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, X, ShoppingCart, ChevronDown, LogOut, LayoutDashboard, Home, Car, Utensils, Plane, Scissors, Truck, Wrench, ShoppingBag, Inbox, Palette } from "lucide-react";
+import { Menu, X, ShoppingCart, ChevronDown, LogOut, LayoutDashboard, Home, Car, Utensils, Plane, Scissors, Truck, Wrench, ShoppingBag, Inbox, Palette, Heart } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { getCartCount, getWishlist, CART_EVENT, WISHLIST_EVENT } from "@/lib/cartStorage";
 
 const serviceLinks = [
   { name: "Construction", slug: "/services/construction", icon: Home, color: "#64748b" },
@@ -28,6 +29,8 @@ export default function Navigation() {
   const [servicesOpen, setServicesOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [unreadInbox, setUnreadInbox] = useState(0);
+  const [cartCount, setCartCount] = useState(0);
+  const [wishlistCount, setWishlistCount] = useState(0);
   const [branding, setBranding] = useState<BrandingData>({});
   const servicesRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
@@ -62,6 +65,25 @@ export default function Navigation() {
     }
   }, [user]);
 
+  // Cart & wishlist badges — update live when items change anywhere in the app
+  useEffect(() => {
+    const syncCart = () => setCartCount(getCartCount());
+    const syncWishlist = () => setWishlistCount(getWishlist().length);
+    syncCart();
+    syncWishlist();
+    window.addEventListener(CART_EVENT, syncCart);
+    window.addEventListener(WISHLIST_EVENT, syncWishlist);
+    // Also sync on storage events (other tabs)
+    window.addEventListener("storage", (e) => {
+      if (e.key === "ff_cart") syncCart();
+      if (e.key === "ff_wishlist") syncWishlist();
+    });
+    return () => {
+      window.removeEventListener(CART_EVENT, syncCart);
+      window.removeEventListener(WISHLIST_EVENT, syncWishlist);
+    };
+  }, []);
+
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 20);
     window.addEventListener("scroll", onScroll);
@@ -87,21 +109,37 @@ export default function Navigation() {
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-              {branding.logoMark ? (
-                <img src={branding.logoMark} alt="Logo" className="w-10 h-10 rounded-xl object-cover" />
+              {branding.logo ? (
+                /* Full logo image only — no duplicate mark beside it */
+                <img
+                  src={branding.logo}
+                  alt={branding.brandName || "Founders & Footsteps"}
+                  className={`h-9 object-contain ${isScrolled ? "" : "brightness-0 invert"}`}
+                />
               ) : (
-                <div className="w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold text-lg" style={{ backgroundColor: branding.brandColor || "#2563eb" }}>{(branding.brandName || "F").charAt(0)}</div>
+                <>
+                  {/* Logo mark (icon) */}
+                  {branding.logoMark ? (
+                    <img src={branding.logoMark} alt="Logo" className="w-9 h-9 rounded-lg object-cover flex-shrink-0" />
+                  ) : (
+                    <div
+                      className="w-9 h-9 rounded-lg text-white flex items-center justify-center font-bold text-base flex-shrink-0"
+                      style={{ backgroundColor: branding.brandColor || "#2563eb" }}
+                    >
+                      {(branding.brandName || "F").charAt(0)}
+                    </div>
+                  )}
+                  {/* Brand name text */}
+                  <div className="hidden sm:block">
+                    <h1 className={`text-base font-bold leading-none ${isScrolled ? "text-slate-900" : "text-white"}`}>
+                      {branding.brandName || "Founders & Footsteps"}
+                    </h1>
+                    <p className={`text-[10px] uppercase tracking-widest mt-0.5 ${isScrolled ? "text-slate-500" : "text-white/70"}`}>
+                      {branding.tagline || "Apex Lifestyle Syndicate"}
+                    </p>
+                  </div>
+                </>
               )}
-              <div className="hidden sm:block">
-                {branding.logo ? (
-                  <img src={branding.logo} alt={branding.brandName || "Logo"} className={`h-8 object-contain ${isScrolled ? "" : "brightness-0 invert"}`} />
-                ) : (
-                  <>
-                    <h1 className={`text-lg font-bold leading-tight ${isScrolled ? "text-slate-900" : "text-white"}`}>{branding.brandName || "Founders & Footsteps"}</h1>
-                    <p className={`text-[10px] uppercase tracking-widest ${isScrolled ? "text-slate-500" : "text-white/70"}`}>{branding.tagline || "Apex Lifestyle Syndicate"}</p>
-                  </>
-                )}
-              </div>
             </Link>
             <div className="hidden lg:flex items-center gap-1">
               <Link href="/" className={navLinkClass}>Home</Link>
@@ -138,9 +176,19 @@ export default function Navigation() {
               )}
               <Link href="/favorites" className={`relative p-2 rounded-lg transition-colors ${isScrolled ? "text-slate-700 hover:bg-slate-100" : "text-white/90 hover:bg-white/10"}`}>
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                {wishlistCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-pink-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                    {wishlistCount > 9 ? "9+" : wishlistCount}
+                  </span>
+                )}
               </Link>
               <Link href="/cart" className={`relative p-2 rounded-lg transition-colors ${isScrolled ? "text-slate-700 hover:bg-slate-100" : "text-white/90 hover:bg-white/10"}`}>
                 <ShoppingCart className="w-5 h-5" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-orange-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                    {cartCount > 9 ? "9+" : cartCount}
+                  </span>
+                )}
               </Link>
               {user ? (
                 <div className="relative" ref={userRef}>
@@ -156,12 +204,15 @@ export default function Navigation() {
                         <p className="text-xs text-slate-500 truncate">{user.email}</p>
                       </div>
                       {isAdmin && <Link href="/admin" className="flex items-center gap-3 px-4 py-2.5 text-sm text-blue-600 hover:bg-blue-50" onClick={() => setUserMenuOpen(false)}><LayoutDashboard className="w-4 h-4" /> Admin Portal</Link>}
+                      <Link href="/account" className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50" onClick={() => setUserMenuOpen(false)}><Home className="w-4 h-4" /> My Account</Link>
                       <Link href="/inbox" className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50" onClick={() => setUserMenuOpen(false)}>
                         <Inbox className="w-4 h-4" /> 
                         Inbox
                         {unreadInbox > 0 && <span className="ml-auto px-2 py-0.5 text-xs bg-red-100 text-red-600 rounded-full">{unreadInbox}</span>}
                       </Link>
-                      <Link href="/favorites" className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50" onClick={() => setUserMenuOpen(false)}>❤️ Favorites</Link>
+                      <Link href="/favorites" className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50" onClick={() => setUserMenuOpen(false)}>
+                        <Heart className="w-4 h-4" /> Favorites
+                      </Link>
                       <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"><LogOut className="w-4 h-4" /> Sign Out</button>
                     </div>
                   )}
@@ -185,7 +236,7 @@ export default function Navigation() {
               <button onClick={closeMobile} className="p-2 hover:bg-slate-100 rounded-lg"><X className="w-5 h-5 text-slate-600" /></button>
             </div>
             <nav className="p-4 space-y-1">
-              <Link href="/" className="block px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>🏠 Home</Link>
+              <Link href="/" className="block px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>Home</Link>
               <p className="px-4 pt-4 pb-2 text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Services</p>
               {serviceLinks.map((s) => (
                 <Link key={s.slug} href={s.slug} className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50" onClick={closeMobile}>
@@ -200,13 +251,14 @@ export default function Navigation() {
                 <span className="flex items-center gap-2"><Inbox className="w-5 h-5 text-blue-600" /> Inbox</span>
                 {unreadInbox > 0 && <span className="px-2 py-0.5 text-xs bg-red-100 text-red-600 font-bold rounded-full">{unreadInbox}</span>}
               </Link>
-              <Link href="/favorites" className="block px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>❤️ Favorites</Link>
-              <Link href="/cart" className="block px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>🛒 Cart</Link>
+              <Link href="/favorites" className="flex items-center gap-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}><Heart className="w-5 h-5 text-pink-500" /> Favorites</Link>
+              <Link href="/cart" className="flex items-center gap-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}><ShoppingCart className="w-5 h-5 text-orange-500" /> Cart</Link>
               <div className="border-t border-slate-100 my-3" />
               {user ? (
                 <>
                   <div className="px-4 py-3"><p className="font-semibold text-slate-900">{user.firstName} {user.lastName}</p><p className="text-xs text-slate-500">{user.email}</p></div>
-                  {isAdmin && <Link href="/admin" className="block px-4 py-3 rounded-xl text-blue-600 hover:bg-blue-50 font-medium" onClick={closeMobile}>⚙️ Admin Portal</Link>}
+                  {isAdmin && <Link href="/admin" className="block px-4 py-3 rounded-xl text-blue-600 hover:bg-blue-50 font-medium" onClick={closeMobile}>Admin Portal</Link>}
+                  <Link href="/account" className="block px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-50 font-medium" onClick={closeMobile}>My Account</Link>
                   <button onClick={handleLogout} className="w-full text-left px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 font-medium">Sign Out</button>
                 </>
               ) : (

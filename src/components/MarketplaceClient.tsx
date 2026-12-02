@@ -216,8 +216,8 @@ export default function MarketplaceClient({
             <p className="text-[11px] uppercase tracking-[0.28em] text-orange-300 font-semibold mb-4 flex items-center gap-2">
               <span className="w-6 h-[1px] bg-orange-400" /> Marketplace · {products.length} items
             </p>
-            <h1 className="font-display text-5xl md:text-7xl leading-[0.92] mb-5">
-              Everything you need,<br /><em className="text-orange-400">delivered today.</em>
+            <h1 className="font-display text-4xl md:text-5xl leading-tight mb-5">
+              Everything you need,<br /><em className="text-orange-400 not-italic">delivered today.</em>
             </h1>
             <p className="text-white/80 text-lg max-w-lg leading-relaxed">
               Phones, laptops, TVs, heavy machinery, kitchen appliances — one trusted catalogue.

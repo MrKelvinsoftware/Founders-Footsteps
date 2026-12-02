@@ -4,6 +4,12 @@ import { cmsContent } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import MarketplaceClient from "@/components/MarketplaceClient";
 import type { Product } from "@/lib/products";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Marketplace — Shop Phones, Laptops, Appliances & More",
+  description: "Shop the Founders & Footsteps marketplace. Phones, laptops, TVs, appliances, machinery, and more. Fast delivery in Accra, Ghana. Add to cart and pay securely.",
+};
 
 export const dynamic = "force-dynamic";
 

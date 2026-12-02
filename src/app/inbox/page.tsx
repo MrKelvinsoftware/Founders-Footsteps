@@ -44,22 +44,27 @@ const typeIcons: Record<string, typeof Inbox> = {
   welcome: Sparkles,
 };
 
+// ── Semantic icon colour map — 3 colours, not 8 ──────────────────────────
+// info (orders, delivery, system) → blue
+// alert (urgent, payment) → amber
+// promo/announcement → slate
 const typeColors: Record<string, string> = {
-  order_update: "bg-blue-100 text-blue-600",
-  booking_update: "bg-purple-100 text-purple-600",
-  delivery_update: "bg-green-100 text-green-600",
-  payment_update: "bg-amber-100 text-amber-600",
-  promotion: "bg-pink-100 text-pink-600",
-  announcement: "bg-indigo-100 text-indigo-600",
-  system: "bg-slate-100 text-slate-600",
-  welcome: "bg-emerald-100 text-emerald-600",
+  order_update:    "bg-blue-50 text-blue-600",
+  booking_update:  "bg-blue-50 text-blue-600",
+  delivery_update: "bg-blue-50 text-blue-600",
+  payment_update:  "bg-amber-50 text-amber-600",
+  promotion:       "bg-slate-100 text-slate-600",
+  announcement:    "bg-slate-100 text-slate-600",
+  system:          "bg-slate-100 text-slate-500",
+  welcome:         "bg-blue-50 text-blue-600",
 };
 
-const priorityStyles: Record<string, string> = {
-  urgent: "border-l-4 border-l-red-500 bg-red-50",
-  high: "border-l-4 border-l-amber-500 bg-amber-50",
-  normal: "border-l-4 border-l-blue-500",
-  low: "border-l-4 border-l-slate-300",
+// Priority: left-border only, no background tint (bg tints compete with icon colour)
+const priorityBorder: Record<string, string> = {
+  urgent: "border-l-2 border-l-red-500",
+  high:   "border-l-2 border-l-amber-400",
+  normal: "",
+  low:    "",
 };
 
 export default function InboxPage() {
@@ -218,15 +223,15 @@ export default function InboxPage() {
             filteredMessages.map((message) => {
               const IconComponent = typeIcons[message.type] || Bell;
               const colorClass = typeColors[message.type] || typeColors.system;
-              const priorityClass = priorityStyles[message.priority] || priorityStyles.normal;
+              const borderClass = priorityBorder[message.priority] || "";
 
               return (
                 <div
                   key={message.id}
                   onClick={() => !message.isRead && markAsRead(message.id, message.isBroadcast)}
-                  className={`bg-white rounded-xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer ${priorityClass} ${
-                    !message.isRead ? "ring-2 ring-blue-100" : ""
-                  }`}
+                  className={`bg-white rounded-xl p-5 transition-all cursor-pointer ${borderClass} ${
+                    !message.isRead ? "ring-1 ring-blue-100" : ""
+                  } hover:bg-slate-50/60`}
                 >
                   <div className="flex gap-4">
                     <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${colorClass}`}>
@@ -267,8 +272,8 @@ export default function InboxPage() {
                       )}
                       {message.isBroadcast && (
                         <div className="mt-2">
-                          <span className="text-xs px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full">
-                            📢 Announcement
+                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full font-medium">
+                            <Megaphone className="w-3 h-3" /> Announcement
                           </span>
                         </div>
                       )}

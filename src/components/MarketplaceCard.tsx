@@ -1,39 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ShoppingCart, Star, Heart, Check } from "lucide-react";
 import type { Product } from "@/lib/products";
+import { addToCart, toggleWishlist, isWishlisted } from "@/lib/cartStorage";
 
 export default function MarketplaceCard({ product }: { product: Product }) {
   const [added, setAdded] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
 
-  const addToCart = (e: React.MouseEvent) => {
+  // Initialise wishlist state from localStorage so the heart reflects what's
+  // already saved (fixes the bug where hearts were always empty on load).
+  useEffect(() => {
+    setWishlisted(isWishlisted(product.id));
+  }, [product.id]);
+
+  const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const cart = JSON.parse(localStorage.getItem("ff_cart") || "[]");
-    const existing = cart.find((i: { id: string }) => i.id === product.id);
-    if (existing) { existing.quantity += 1; } else {
-      cart.push({ id: product.id, name: product.name, slug: product.slug, price: parseFloat(product.price), quantity: 1, image: product.images?.[0] ?? "" });
-    }
-    localStorage.setItem("ff_cart", JSON.stringify(cart));
+    addToCart({
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      price: parseFloat(product.price),
+      quantity: 1,
+      image: product.images?.[0] ?? "",
+    });
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   };
 
-  const toggleWishlist = (e: React.MouseEvent) => {
+  const handleToggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const wl = JSON.parse(localStorage.getItem("ff_wishlist") || "[]") as string[];
-    if (wl.includes(product.id)) {
-      localStorage.setItem("ff_wishlist", JSON.stringify(wl.filter((id) => id !== product.id)));
-      setWishlisted(false);
-    } else {
-      wl.push(product.id);
-      localStorage.setItem("ff_wishlist", JSON.stringify(wl));
-      setWishlisted(true);
-    }
+    setWishlisted(toggleWishlist(product.id));
   };
 
   const discount = product.comparePrice ? Math.round((1 - parseFloat(product.price) / parseFloat(product.comparePrice)) * 100) : 0;
@@ -44,7 +45,7 @@ export default function MarketplaceCard({ product }: { product: Product }) {
         <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
         {discount > 0 && <span className="absolute top-2 left-2 bg-red-500 text-white px-2 py-0.5 rounded text-xs font-bold">-{discount}%</span>}
       </Link>
-      <button onClick={toggleWishlist} className={`absolute top-2 right-2 w-8 h-8 rounded-full shadow flex items-center justify-center transition-all z-10 ${wishlisted ? "bg-red-500 text-white" : "bg-white text-slate-600 hover:bg-red-50 hover:text-red-500"}`}>
+      <button onClick={handleToggleWishlist} className={`absolute top-2 right-2 w-8 h-8 rounded-full shadow flex items-center justify-center transition-all z-10 ${wishlisted ? "bg-red-500 text-white" : "bg-white text-slate-600 hover:bg-red-50 hover:text-red-500"}`}>
         <Heart className={`w-4 h-4 ${wishlisted ? "fill-white" : ""}`} />
       </button>
       <div className="p-3">
@@ -60,7 +61,7 @@ export default function MarketplaceCard({ product }: { product: Product }) {
           <span className="text-base font-bold text-orange-600">GH₵{parseFloat(product.price).toLocaleString()}</span>
           {product.comparePrice && <span className="text-slate-400 line-through text-xs">GH₵{parseFloat(product.comparePrice).toLocaleString()}</span>}
         </div>
-        <button onClick={addToCart} className={`w-full py-2 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all ${added ? "bg-emerald-500 text-white" : "bg-orange-500 hover:bg-orange-600 text-white"}`}>
+        <button onClick={handleAddToCart} className={`w-full py-2 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all ${added ? "bg-emerald-500 text-white" : "bg-orange-500 hover:bg-orange-600 text-white"}`}>
           {added ? <><Check className="w-4 h-4" /> Added!</> : <><ShoppingCart className="w-4 h-4" /> Add to Cart</>}
         </button>
       </div>
