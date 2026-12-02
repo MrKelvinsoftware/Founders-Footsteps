@@ -128,7 +128,7 @@ function LoginPortal() {
               <label className="block text-xs text-slate-400 uppercase tracking-widest mb-1.5">Email</label>
               <input type="email" value={email} onChange={e => setEmail(e.target.value)} required
                 className="w-full px-4 py-3 rounded-xl bg-white/8 border border-white/10 text-white placeholder:text-slate-600 focus:outline-none focus:border-blue-500/60 text-sm"
-                placeholder="admin@foundersfootsteps.com" />
+                placeholder="Enter your email" />
             </div>
             <div>
               <label className="block text-xs text-slate-400 uppercase tracking-widest mb-1.5">Password</label>
