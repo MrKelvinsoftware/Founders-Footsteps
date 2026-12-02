@@ -179,13 +179,13 @@ export default function Navigation() {
             )}
 
             {/* Wishlist */}
-            <Link href="/favorites" className={iconBtnCls}>
+            <Link href="/favorites" className={iconBtnCls} aria-label="Wishlist">
               <Heart className="w-5 h-5" />
               {wishlistCount > 0 && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-pink-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">{wishlistCount > 9 ? "9+" : wishlistCount}</span>}
             </Link>
 
             {/* Cart */}
-            <Link href="/cart" className={iconBtnCls}>
+            <Link href="/cart" className={iconBtnCls} aria-label="Cart">
               <ShoppingCart className="w-5 h-5" />
               {cartCount > 0 && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-amber-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">{cartCount > 9 ? "9+" : cartCount}</span>}
             </Link>

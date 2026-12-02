@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Mail, Phone, MapPin, Clock, Send, MessageSquare, AlertCircle, CheckCircle2 } from "lucide-react";
 
+
 export default function ContactPage() {
   const [formData, setFormData] = useState({
     name: "",
@@ -95,7 +96,7 @@ export default function ContactPage() {
                 <Mail className="w-7 h-7 text-green-600" />
               </div>
               <h4 className="font-semibold text-slate-900 mb-2">Email</h4>
-              <p className="text-slate-600">phrimpongkelvin@gmail.com</p>
+              <p className="text-slate-600">support@foundersfootsteps.com</p>
               <p className="text-slate-500 text-sm">24/7 Support</p>
             </div>
             <div className="card p-6 text-center">
@@ -287,8 +288,8 @@ export default function ContactPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
-              { name: "Travel & Trips", email: "phrimpongkelvin@gmail.com", phone: "+233261404904", color: "#10b981" },
-              { name: "Car Services", email: "phrimpongkelvin@gmail.com", phone: "+233 261404904", color: "#3b82f6" },
+              { name: "Travel & Trips", email: "support@foundersfootsteps.com", phone: "+233261404904", color: "#10b981" },
+              { name: "Car Services", email: "support@foundersfootsteps.com", phone: "+233 261404904", color: "#3b82f6" },
               { name: "Events & Catering", email: "events@foundersfootsteps.com", phone: "+233257664762", color: "#f59e0b" },
             ].map((team, index) => (
               <div key={index} className="card p-6">

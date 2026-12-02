@@ -5,6 +5,7 @@ import { Scissors, ChevronLeft, ChevronRight, Clock, CheckCircle2, ArrowRight, C
 import { addSubmission } from "@/lib/submissions";
 import NotifyStatus from "@/components/NotifyStatus";
 import ServiceInfoBanner from "@/components/ServiceInfoBanner";
+import PolicySection from "@/components/PolicySection";
 
 const SERVICES = [
   { id: "haircut", name: "Haircut & Style", price: 150, duration: 45 },
@@ -288,6 +289,17 @@ export default function SalonPage() {
         </aside>
       </div>
       <style jsx global>{`@keyframes rise { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }`}</style>
-    </div>
+    <PolicySection
+        heading="Booking, cancellation & rescheduling"
+        intro="Only slots that can genuinely be taken are offered — availability is live against our opening hours."
+        items={[
+          { term: "Where we are", detail: "Based in Accra, Ghana. Your full street address and directions are confirmed by SMS as soon as your booking is accepted." },
+          { term: "Opening hours", detail: "Monday to Sunday, 9:00am – 6:00pm, all year round. Every slot shown falls within those hours." },
+          { term: "Rescheduling", detail: "Move your appointment free of charge up to 24 hours before the start time, subject to another free slot being available." },
+          { term: "Cancellations", detail: "Cancel at least 24 hours ahead for a full refund of anything already paid. Inside 24 hours the booking fee is kept to cover the reserved chair and stylist." },
+        ]}
+        note={<>Online payment locks your slot immediately — or you can pay at the salon instead. Your slot is held either way once confirmed.</>}
+      />
+      </div>
   );
 }

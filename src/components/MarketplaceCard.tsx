@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShoppingCart, Star, Heart, Check } from "lucide-react";
 import type { Product } from "@/lib/products";
 import { addToCart, toggleWishlist, isWishlisted } from "@/lib/cartStorage";
+import RequestQuoteModal from "@/components/RequestQuoteModal";
 
 export default function MarketplaceCard({ product }: { product: Product }) {
   const [added, setAdded] = useState(false);
@@ -15,6 +16,9 @@ export default function MarketplaceCard({ product }: { product: Product }) {
   useEffect(() => {
     setWishlisted(isWishlisted(product.id));
   }, [product.id]);
+
+  // Heavy machinery is quoted, not bought online (see above).
+  const isQuoteOnly = product.category === "machinery";
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -61,9 +65,21 @@ export default function MarketplaceCard({ product }: { product: Product }) {
           <span className="text-base font-bold text-orange-600">GH₵{parseFloat(product.price).toLocaleString()}</span>
           {product.comparePrice && <span className="text-slate-400 line-through text-xs">GH₵{parseFloat(product.comparePrice).toLocaleString()}</span>}
         </div>
-        <button onClick={handleAddToCart} className={`w-full py-2 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all ${added ? "bg-emerald-500 text-white" : "bg-orange-500 hover:bg-orange-600 text-white"}`}>
+{isQuoteOnly ? (
+          /* GH₵485k–2.0m machinery exceeds Paystack's per-transaction ceiling,
+             so card checkout would always fail. These are quoted instead. */
+          <RequestQuoteModal
+            topic="Machinery quote"
+            service={`${product.name} — GH₵${(parseFloat(String(product.price ?? 0)) || 0).toLocaleString()}`}
+            buttonLabel="Request a quote"
+            className="w-full py-2 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 bg-slate-900 text-white hover:bg-blue-600 transition-all"
+            variant="solid"
+          />
+        ) : (
+                  <button onClick={handleAddToCart} className={`w-full py-2 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all ${added ? "bg-emerald-500 text-white" : "bg-orange-500 hover:bg-orange-600 text-white"}`}>
           {added ? <><Check className="w-4 h-4" /> Added!</> : <><ShoppingCart className="w-4 h-4" /> Add to Cart</>}
         </button>
+        )}
       </div>
     </div>
   );

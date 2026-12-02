@@ -6,6 +6,7 @@ import { addSubmission } from "@/lib/submissions";
 import { pay } from "@/lib/payments";
 import NotifyStatus from "@/components/NotifyStatus";
 import ServiceInfoBanner from "@/components/ServiceInfoBanner";
+import PolicySection from "@/components/PolicySection";
 
 type DesignService = {
   id: string;
@@ -470,6 +471,17 @@ export default function GraphicDesignPage() {
         @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         .animate-rise { animation: rise 0.5s ease forwards; opacity: 0; }
       `}</style>
-    </div>
+    <PolicySection
+        heading="Deliverables, revisions & what 'unlimited' means"
+        intro="Every package states exactly what you receive and how many revision rounds it includes."
+        items={[
+          { term: "Deliverables", detail: "Each package lists its own file set — for example Logo Design (Basic) ships PNG, JPG and SVG plus black-and-white versions and brand colour codes, while Business Card Design ships a print-ready PDF, source files and 2 revisions." },
+          { term: "Revision limits", detail: "Rounds are counted, not individual tweaks: one round is one consolidated set of changes you send back together. Basic packages include 2 rounds; other packages state their own limit in the description." },
+          { term: "'Unlimited revisions'", detail: "Included with Logo Design (Premium). It means as many rounds as you need during the project within the stated 10–14 day turnaround, with feedback grouped per round. It does not cover a new design direction after sign-off, or work outside the agreed brief." },
+          { term: "Turnaround", detail: "Stated per package — 2–3 days for print items up to 3–4 weeks for a full brand identity. Work starts once your brief is received." },
+        ]}
+        note={<>To keep rounds moving quickly, send all your changes in a single message rather than drip-feeding them — that&apos;s what keeps the turnaround accurate.</>}
+      />
+      </div>
   );
 }

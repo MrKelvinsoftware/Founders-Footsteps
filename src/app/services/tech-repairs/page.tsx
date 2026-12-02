@@ -28,7 +28,14 @@ const CATEGORIES: { id: ServiceCategory; label: string; icon: React.ReactNode; c
   { id: "business", label: "Business IT Solutions", icon: <Database className="w-5 h-5" />, color: "#dc2626", desc: "ERP, POS, custom software, digital transformation" },
 ];
 
-const SERVICES: Record<ServiceCategory, { id: string; name: string; price: number; unit: string; desc: string; urgent?: number }[]> = {
+/**
+ * Builds the service catalogue at a given USD→GHS rate.
+ * Prices are quoted in USD and converted on display, so a single rate change
+ * updates every USD-denominated service at once (see /api/fx).
+ */
+const buildServices = (rate: number) => {
+  const usd = (amount: number) => Math.round(amount * rate);
+  const SERVICES: Record<ServiceCategory, { id: string; name: string; price: number; unit: string; desc: string; urgent?: number }[]> = {
   repairs: [
     { id: "screen-phone",     name: "Phone Screen Replacement",    price: 350,   unit: "device",  desc: "OEM quality screens, all brands", urgent: 500 },
     { id: "screen-laptop",    name: "Laptop Screen Replacement",   price: 600,   unit: "device",  desc: "LED/IPS screens, all models" },
@@ -84,6 +91,8 @@ const SERVICES: Record<ServiceCategory, { id: string; name: string; price: numbe
     { id: "digital-transform", name: "Digital Transformation Consulting", price: usd(1000), unit: "project", desc: "Strategy, roadmap, implementation" },
   ],
 };
+  return SERVICES;
+};
 
 const WHY_US = [
   { icon: <Award className="w-5 h-5" />, title: "Certified Engineers", desc: "All technicians are certified with 5+ years experience" },
@@ -115,11 +124,33 @@ export default function TechRepairsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
+  // Prices start at the fallback rate and update once /api/fx answers, so the
+  // USD→GHS conversion tracks the market instead of a frozen constant.
+  const [services, setServices] = useState(() => buildServices(USD_TO_GHS));
+  const [rateInfo, setRateInfo] = useState<{ rate: number; live: boolean }>({
+    rate: USD_TO_GHS,
+    live: false,
+  });
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/fx")
+      .then((r) => r.json())
+      .then((d) => {
+        const rate = typeof d?.rate === "number" && d.rate > 0 ? d.rate : USD_TO_GHS;
+        if (!alive) return;
+        setServices(buildServices(rate));
+        setRateInfo({ rate, live: Boolean(d?.live) });
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   useEffect(() => {
     if (user) setForm(p => ({ ...p, firstName: user.firstName || "", lastName: user.lastName || "", email: user.email || "", phone: user.phone || "" }));
   }, [user]);
 
-  const selectedSvc = SERVICES[activeCategory].find(s => s.id === selectedService);
+  const selectedSvc = services[activeCategory].find(s => s.id === selectedService);
   const isRepair = activeCategory === "repairs" || activeCategory === "software";
   const totalPrice = selectedSvc ? (urgency === "urgent" && (selectedSvc as {urgent?: number}).urgent ? (selectedSvc as {urgent: number}).urgent : selectedSvc.price) : 0;
 
@@ -195,10 +226,13 @@ export default function TechRepairsPage() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { n: "5,000+", l: "Devices Repaired" },
-              { n: "200+",   l: "Apps Delivered" },
+              /* Only commitments that are written policy below — the previous
+                 "5,000+ Devices Repaired" / "200+ Apps Delivered" figures had
+                 no evidence behind them and have been removed. */
               { n: "90-Day", l: "Repair Warranty" },
-              { n: "24h",    l: "Avg. Turnaround" },
+              { n: "30-Day", l: "Software Support" },
+              { n: "Free",   l: "Accra Pickup over GH₵500" },
+              { n: "Upfront", l: "Pricing, No Surprises" },
             ].map(s => (
               <div key={s.l} className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
                 <p className="font-bold text-xl text-white">{s.n}</p>
@@ -253,7 +287,7 @@ export default function TechRepairsPage() {
                   <h3 className="font-semibold text-slate-900">Select a Service</h3>
                 </div>
                 <div className="divide-y divide-slate-100">
-                  {SERVICES[activeCategory].map(svc => (
+                  {services[activeCategory].map(svc => (
                     <button key={svc.id} type="button" onClick={() => setSelectedService(svc.id)}
                       className={`w-full flex items-center justify-between px-5 py-4 text-left hover:bg-slate-50 transition-colors ${selectedService === svc.id ? "bg-violet-50 border-l-4 border-violet-500" : ""}`}>
                       <div className="flex-1 min-w-0 mr-4">
@@ -376,7 +410,7 @@ export default function TechRepairsPage() {
                 <div className="space-y-2">
                   <a href="tel:+233261404904" className="flex items-center gap-3 text-sm text-slate-700 hover:text-violet-600 transition-colors"><Phone className="w-4 h-4 text-violet-600" /> 0261404904</a>
                   <a href="https://wa.me/233257664762" target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm text-slate-700 hover:text-emerald-600 transition-colors"><MessageCircle className="w-4 h-4 text-emerald-600" /> WhatsApp Us</a>
-                  <a href="mailto:phrimpongkelvin@gmail.com" className="flex items-center gap-3 text-sm text-slate-700 hover:text-blue-600 transition-colors"><Mail className="w-4 h-4 text-blue-600" /> Send Email</a>
+                  <a href="mailto:support@foundersfootsteps.com" className="flex items-center gap-3 text-sm text-slate-700 hover:text-blue-600 transition-colors"><Mail className="w-4 h-4 text-blue-600" /> Send Email</a>
                 </div>
               </div>
 

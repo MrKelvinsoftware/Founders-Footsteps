@@ -297,7 +297,7 @@ export default function ServiceBookingForm({ serviceLineSlug }: ServiceBookingFo
             value={formData.whatsapp}
             onChange={handleChange}
             className="search-input"
-            placeholder="233261404904 (with country code)"
+            placeholder="024 123 4567"
           />
           <p className="text-xs text-slate-500 mt-1">
             We&apos;ll send your booking confirmation and invoice to this number

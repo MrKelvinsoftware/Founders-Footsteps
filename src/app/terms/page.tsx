@@ -12,9 +12,10 @@ const fallback = {
     { heading: "4. Payments", body: "All prices are in Ghana Cedis (GH₵). Payments are processed through Paystack. We do not store credit card information." },
     { heading: "5. Cancellations", body: "Marketplace orders may be cancelled before dispatch. Service bookings are subject to the cancellation policy of each service line." },
     { heading: "6. Limitation of Liability", body: "Founders & Footsteps shall not be liable for any indirect, incidental, or consequential damages arising from the use of our services." },
-    { heading: "7. Contact", body: "For questions about these terms, contact phrimpongkelvin@gmail.com or call 0261404904." },
+    { heading: "7. Contact", body: "For questions about these terms, contact support@foundersfootsteps.com or call 0261404904." },
   ],
 };
+
 
 export default function TermsPage() {
   return <CmsPage slug="terms" fallback={fallback} />;

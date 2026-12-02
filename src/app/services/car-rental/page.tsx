@@ -14,6 +14,7 @@ import ServiceInfoBanner from "@/components/ServiceInfoBanner";
 import { useAuth } from "@/components/AuthProvider";
 import { pay } from "@/lib/payments";
 import { addToCart, toggleWishlist, isWishlisted } from "@/lib/cartStorage";
+import PolicySection from "@/components/PolicySection";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 type CarType = {
@@ -502,6 +503,17 @@ export default function CarServicesPage() {
           </div>
         </div>
       )}
-    </div>
+    <PolicySection
+        heading="Deposit, insurance, fuel & mileage"
+        intro="The daily rate is only part of the cost — here is everything else that applies, so there are no surprises at handover."
+        items={[
+          { term: "Security deposit", detail: "A refundable deposit is taken before handover and released after the vehicle is returned and inspected. The amount depends on the vehicle class and is shown before you confirm." },
+          { term: "Insurance", detail: "Every rental includes third-party cover as standard. Comprehensive cover is available as an add-on and is quoted with your booking." },
+          { term: "Fuel policy", detail: "Vehicles go out with a full tank and should come back full. If returned below the handover level we refuel at the pump rate and add it to your invoice." },
+          { term: "Mileage", detail: "A daily mileage allowance applies to each class. Distance beyond the allowance is charged per kilometre and is disclosed on your booking confirmation." },
+        ]}
+        note={<>Use the search bar above to filter by class, price or seats, then check availability for your dates — availability is confirmed before any payment is taken.</>}
+      />
+      </div>
   );
 }

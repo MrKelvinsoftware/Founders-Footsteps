@@ -13,7 +13,7 @@ const fallback = {
     { heading: "Logistics Coordinator", body: "Department: Logistics\nLocation: Tema\nType: Full-time\n\nCoordinate domestic and international shipments, manage warehouse operations." },
     { heading: "Catering Event Manager", body: "Department: Events\nLocation: Accra\nType: Contract\n\nPlan and execute weddings, corporate events, and private parties." },
     { heading: "Customer Experience Associate", body: "Department: Operations\nLocation: Kumasi\nType: Full-time\n\nProvide world-class support to customers across all service lines." },
-    { heading: "Don't see your role?", body: "Send us a general application at phrimpongkelvin@gmail.com — we hire for exceptional people, not just listed positions." },
+    { heading: "Don't see your role?", body: "Send us a general application at support@foundersfootsteps.com — we hire for exceptional people, not just listed positions." },
   ],
 };
 

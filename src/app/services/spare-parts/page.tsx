@@ -109,7 +109,7 @@ export default function SparePartsPage() {
             <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
             <p className="font-display text-2xl text-slate-900 mb-2">No parts found</p>
             <p className="text-slate-500 mb-6">Can&apos;t find the part you need? Contact us — we source hard-to-find parts.</p>
-            <a href={`https://wa.me/233261404904?text=I'm%20looking%20for%20a%20spare%20part%20for%20my%20${vehicleQuery}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-green-500 text-white font-semibold hover:bg-green-600">
+            <a href={`https://wa.me/233257664762?text=I'm%20looking%20for%20a%20spare%20part%20for%20my%20${vehicleQuery}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-green-500 text-white font-semibold hover:bg-green-600">
               <MessageCircle className="w-4 h-4" /> Request via WhatsApp
             </a>
           </div>

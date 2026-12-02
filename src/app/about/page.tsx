@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Target, Lightbulb, Heart, CheckCircle } from "lucide-react";
 import { db } from "@/db";
@@ -71,15 +72,25 @@ const defaultTeam: CmsData = {
   title: "Leadership Team",
   subtitle: "Meet the visionaries behind Founders & Footsteps",
   sections: [
-    { heading: "Mr. Phrimpong Kelvin", body: "Role: Founder & CEO\nImage: https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&q=80\nBio: Visionary entrepreneur leading Founders & Footsteps — Apex Lifestyle Syndicate. Building the most ambitious multi-service platform in West Africa." },
-    { heading: "Operations Lead", body: "Role: Head of Operations\nImage: https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&q=80\nBio: Ensuring seamless execution across all service lines with a focus on customer satisfaction and operational excellence." },
-    { heading: "Finance Lead", body: "Role: Head of Finance\nImage: https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&q=80\nBio: Managing financial strategy and growth to ensure sustainable expansion across Ghana and beyond." },
+    // Only people we can actually name are listed. The previous version showed
+    // three Unsplash stock portraits — including two generic "Leads" with no
+    // real names — which presented strangers as staff. The Founder's real photo
+    // replaces the stock image; the placeholder initial is shown until it's
+    // uploaded (Admin → Branding → team image, or edit this section).
+    { heading: "Mr. Phrimpong Kelvin", body: "Role: Founder & CEO\nBio: Visionary entrepreneur leading Founders & Footsteps — Apex Lifestyle Syndicate. Building the most ambitious multi-service platform in West Africa." },
   ],
 };
 
 const defaultStats = { title: "", subtitle: "", sections: [] as { heading: string; body: string }[] };
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "About Us — Founders & Footsteps | Our Story, Mission & Founder",
+  description:
+    "Who we are: the story behind Founders & Footsteps, Ghana's all-in-one service platform spanning construction, car rental, travel, logistics, tech repairs and marketplace.",
+  alternates: { canonical: "/about" },
+};
 
 export default async function AboutPage() {
   const aboutData = (await getCms("about")) || defaultAbout;

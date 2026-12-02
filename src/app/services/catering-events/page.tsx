@@ -6,6 +6,7 @@ import { addSubmission } from "@/lib/submissions";
 import { useAuth } from "@/components/AuthProvider";
 import NotifyStatus from "@/components/NotifyStatus";
 import ServiceInfoBanner from "@/components/ServiceInfoBanner";
+import PolicySection from "@/components/PolicySection";
 
 type F = {
   eventType: string; eventDate: string; eventTime: string; venue: string; numberOfGuests: string;
@@ -233,7 +234,18 @@ export default function CateringEventsPage() {
           </div>
         </aside>
       </div>
-    </div>
+    <PolicySection
+        heading="How the GH₵45,000 minimum works"
+        intro="Every booking starts from our base package, and your running total updates live as you pick dishes, drinks and add-ons."
+        items={[
+          { term: "What the base covers", detail: "GH₵45,000 covers venue setup, service staff and a standard buffet for up to 95 guests. Bookings for 80–95 guests sit at the base price." },
+          { term: "Guests above 95", detail: "Each guest beyond 95 is added at GH₵450, so the total scales with headcount instead of jumping to a new package." },
+          { term: "Are food and drinks extra?", detail: "Yes — beyond the standard buffet. Each dish and drink you select is priced per guest and added on top of the base, along with any additional services. The panel on the right always shows the running total." },
+          { term: "70% deposit", detail: "A 70% deposit secures your date. The balance is due 7 days before the event, and your final figure is confirmed after the tasting." },
+        ]}
+        note={<>Because dishes and drinks are quoted per guest, the figure you see while configuring is an estimate until we confirm it after your tasting. Nothing is charged until you approve the final amount.</>}
+      />
+      </div>
   );
 }
 

@@ -8,14 +8,15 @@ import { products } from "@/lib/products";
 import { getWishlist, clearWishlist, WISHLIST_EVENT } from "@/lib/cartStorage";
 
 export default function FavoritesPage() {
+  // No loading gate: the wishlist is read synchronously on mount, so there is
+  // nothing to wait for. Gating on a flag left the server-rendered
+  // "Loading your saved items…" visible forever if hydration hiccuped.
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // Load wishlist IDs on mount AND react to changes from MarketplaceCard toggles
   useEffect(() => {
     const sync = () => setFavoriteIds(getWishlist());
     sync();
-    setLoading(false);
     // Listen for wishlist changes (heart toggles on cards)
     window.addEventListener(WISHLIST_EVENT, sync);
     return () => window.removeEventListener(WISHLIST_EVENT, sync);
@@ -53,9 +54,7 @@ export default function FavoritesPage() {
       </section>
 
       <section className="container mx-auto px-4 py-12 max-w-5xl">
-        {loading ? (
-          <p className="text-center text-slate-500 py-20 animate-pulse">Loading your saved items…</p>
-        ) : favoriteIds.length === 0 ? (
+        {favoriteIds.length === 0 ? (
           <div className="bg-white rounded-3xl border border-dashed border-slate-300 py-20 text-center">
             <Heart className="w-16 h-16 text-slate-300 mx-auto mb-4" />
             <h2 className="font-display text-2xl text-slate-900 mb-2">No favorites saved yet</h2>

@@ -12,6 +12,7 @@ import { pay } from "@/lib/payments";
 import NotifyStatus from "@/components/NotifyStatus";
 import ServiceInfoBanner from "@/components/ServiceInfoBanner";
 import LiveGlobe from "@/components/LiveGlobe";
+import PolicySection from "@/components/PolicySection";
 
 const STORAGE_KEY = "ff_logistics_cms";
 
@@ -458,7 +459,18 @@ export default function LogisticsPage() {
             <button onClick={()=>{setDone(false);setShowCheckout(false);setQuote(null);}} className="px-6 py-3 rounded-full bg-slate-900 text-white font-semibold">Done</button>
           </div>
         </div>)}
-    </div>
+    <PolicySection
+        heading="How delivery pricing works"
+        intro="Every quote is itemised before you confirm, so you never accept a total you haven't seen broken down."
+        items={[
+          { term: "How the price is built", detail: "A base delivery fee based on your pickup and drop-off zone is combined with weight and item count. The calculator then lists each addition as its own line so you can see exactly what you're paying for." },
+          { term: "Same-day delivery", detail: "Same-day and next-day delivery covers all 16 regions of Ghana. Same-day slots depend on distance and dispatch cut-off — where same-day isn't possible you're told before you book." },
+          { term: "Cargo insurance", detail: "Optional. On domestic shipments it adds 5% of the delivery fee. On the Cargo Insurance tab, cover is priced at 2% (Basic), 3.5% (Standard) or 5% (Premium) of the declared value." },
+          { term: "Fragile items", detail: "Handling for fragile goods is a flat GH₵20 per item, shown as its own line on the breakdown." },
+        ]}
+        note={<>Insurance is opt-in — tick it when you need cover for the declared value. We recommend it for electronics, glass and machinery.</>}
+      />
+      </div>
   );
 }
 

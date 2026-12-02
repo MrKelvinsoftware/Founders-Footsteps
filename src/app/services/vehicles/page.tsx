@@ -216,7 +216,7 @@ export default function VehicleSalesPage() {
                       >
                         Make Inquiry
                       </button>
-                      <a href={`https://wa.me/233261404904?text=I'm%20interested%20in%20the%20${v.year}%20${v.make}%20${v.model}%20at%20GH₵${v.price.toLocaleString()}`} target="_blank" rel="noreferrer" className="px-3 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-green-50 hover:border-green-300 text-sm transition">
+                      <a href={`https://wa.me/233257664762?text=I'm%20interested%20in%20the%20${v.year}%20${v.make}%20${v.model}%20at%20GH₵${v.price.toLocaleString()}`} target="_blank" rel="noreferrer" className="px-3 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-green-50 hover:border-green-300 text-sm transition">
                         <MessageCircle className="w-4 h-4" />
                       </a>
                     </div>

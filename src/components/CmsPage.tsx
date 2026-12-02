@@ -22,8 +22,11 @@ interface CmsPageProps {
 }
 
 export default function CmsPage({ slug, fallback }: CmsPageProps) {
+  // `data` starts fully populated from the fallback, so the page always has
+  // real content to show. An earlier version rendered a "Loading content…"
+  // gate until /api/cms answered — if that request was slow or failed the FAQ
+  // page never finished loading, even though the fallback was already in hand.
   const [data, setData] = useState<CmsData>(fallback);
-  const [loading, setLoading] = useState(true);
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   useEffect(() => {
@@ -39,8 +42,6 @@ export default function CmsPage({ slug, fallback }: CmsPageProps) {
         }
       } catch {
         // fallback remains
-      } finally {
-        setLoading(false);
       }
     })();
   }, [slug]);
@@ -90,11 +91,7 @@ export default function CmsPage({ slug, fallback }: CmsPageProps) {
 
       {/* Content */}
       <section className="container mx-auto px-4 py-12 max-w-3xl">
-        {loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-            <p className="text-slate-500 animate-pulse">Loading content…</p>
-          </div>
-        ) : isFaq ? (
+        {isFaq ? (
           /* FAQ accordion layout */
           <div className="space-y-3">
             {data.sections.map((sec, i) => (

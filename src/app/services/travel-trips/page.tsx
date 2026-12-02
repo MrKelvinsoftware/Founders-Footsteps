@@ -77,7 +77,19 @@ const seedTrips: Trip[] = [
 ];
 
 export default function TravelTripsPage() {
-  const trips = useMemo(() => mergeWithSeed(seedTrips, "trips") as Trip[], []);
+  // Hide trips whose departure date has already passed. The seeded catalogue
+  // still contains March–May 2026 departures, which are long gone, so those
+  // were being sold as if bookable. Expired trips are removed from the list
+  // entirely (and re-checked on submit as a second line of defence).
+  const trips = useMemo(() => {
+    const all = mergeWithSeed(seedTrips, "trips") as Trip[];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return all.filter((t) => {
+      const dep = new Date(t.departureDate);
+      return !Number.isNaN(dep.getTime()) && dep >= today;
+    });
+  }, []);
   const [selected, setSelected] = useState<Trip | null>(null);
   const [form, setForm] = useState({ travelers: "1", roomType: "standard", firstName: "", lastName: "", email: "", phone: "", passport: "" });
   const [done, setDone] = useState(false);

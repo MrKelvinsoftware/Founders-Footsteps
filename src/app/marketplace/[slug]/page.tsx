@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { products as seedProducts, categories, type Product } from "@/lib/products";
 import ProductViewTracker from "@/components/marketplace/ProductViewTracker";
 import { db } from "@/db";
@@ -35,6 +36,33 @@ async function getAllProducts(): Promise<Product[]> {
   }
   
   return seedProducts;
+}
+
+/** Unique title + canonical per product (they previously all inherited the
+ *  homepage's metadata, so every product shared one generic title). */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const all = await getAllProducts();
+  const product = all.find((p) => p.slug === slug);
+  if (!product) return { title: "Product not found" };
+
+  const price = parseFloat(product.price) || 0;
+  return {
+    title: `${product.name} — GH₵${price.toLocaleString()} | Founders & Footsteps`,
+    description:
+      (product.description ??
+        `Buy ${product.name} from the Founders & Footsteps marketplace in Ghana.`).slice(0, 155),
+    alternates: { canonical: `/marketplace/${slug}` },
+    openGraph: {
+      title: product.name,
+      description: `GH₵${price.toLocaleString()} — in stock at Founders & Footsteps.`,
+      images: product.images?.[0] ? [{ url: product.images[0], width: 800, height: 800 }] : [],
+    },
+  };
 }
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -88,7 +116,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             <div className="grid grid-cols-3 gap-3 pt-6 border-t border-slate-100">
               <div className="text-center"><Truck className="w-5 h-5 mx-auto text-slate-600 mb-1" /><p className="text-xs text-slate-600">Free delivery over GH₵500</p></div>
               <div className="text-center"><Shield className="w-5 h-5 mx-auto text-slate-600 mb-1" /><p className="text-xs text-slate-600">Genuine warranty</p></div>
-              <div className="text-center"><RotateCcw className="w-5 h-5 mx-auto text-slate-600 mb-1" /><p className="text-xs text-slate-600">7-day returns</p></div>
+              <div className="text-center"><RotateCcw className="w-5 h-5 mx-auto text-slate-600 mb-1" /><Link href="/returns" className="text-xs text-slate-600 hover:text-blue-600 underline underline-offset-2">7-day returns</Link></div>
             </div>
           </div>
         </div>

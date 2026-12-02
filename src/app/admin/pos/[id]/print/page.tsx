@@ -18,7 +18,7 @@ async function getBranding(): Promise<BrandingData> {
     const [row] = await db.select().from(cmsContent).where(eq(cmsContent.slug, "site-branding")).limit(1);
     if (row?.content) return row.content as BrandingData;
   } catch {}
-  return { brandName: "Founders & Footsteps", phone: "0243536679", email: "phrimpongkelvin@gmail.com", address: "Accra, Greater Accra Region, Ghana" };
+  return { brandName: "Founders & Footsteps", phone: "0243536679", email: "support@foundersfootsteps.com", address: "Accra, Greater Accra Region, Ghana" };
 }
 
 export default async function PrintReceiptPage({ params }: { params: Promise<{ id: string }> }) {
@@ -126,7 +126,7 @@ function ConstructionEstimate({ receipt, branding, subtotal, laborCost, tax, dis
             <div className="header-row">
               <div className="contact-info">
                 <p>Phone: {branding.phone || "0243536679"}</p>
-                <p>Email: {branding.email || "phrimpongkelvin@gmail.com"}</p>
+                <p>Email: {branding.email || "support@foundersfootsteps.com"}</p>
                 <p>{branding.address || "Accra, Greater Accra Region, Ghana"}</p>
               </div>
               <div className="estimate-box">

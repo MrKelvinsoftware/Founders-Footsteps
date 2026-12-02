@@ -25,7 +25,10 @@ export const metadata: Metadata = {
     siteName: "Founders & Footsteps",
     title: "Founders & Footsteps — Ghana's Multi-Service Platform",
     description: "One trusted brand for construction, car rentals, vehicle sales, events, travel, tech repairs, marketplace, logistics, salon, and graphic design.",
-    images: [{ url: "/images/logo.svg", width: 1200, height: 630, alt: "Founders & Footsteps" }],
+    // Raster, not SVG: social crawlers (Facebook/Twitter/WhatsApp) ignore SVG,
+    // so the previous /images/logo.svg preview never rendered. Declared at the
+    // file's true pixel size, which matches the 1.9:1 social preview ratio.
+    images: [{ url: "/images/og-cover.jpg", width: 1730, height: 909, alt: "Founders & Footsteps" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -37,9 +40,9 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large" },
   },
-  alternates: {
-    canonical: "https://founders-footsteps.vercel.app",
-  },
+  // NOTE: no canonical here. `alternates` on the ROOT layout is inherited by
+  // every page, so setting it here made all 80 routes claim the homepage as
+  // their canonical URL. Each page now declares its own (see page metadata).
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -42,7 +42,7 @@ export default function HeroAnimated() {
         .from("[data-hero='copy']", { y: 30, opacity: 0, duration: 0.85 }, "-=0.55")
         .from(
           "[data-hero='cta']",
-          { y: 26, opacity: 0, duration: 0.7, stagger: 0.1 },
+          { y: 26, opacity: 0, duration: 0.7, stagger: 0.1, clearProps: "transform,opacity" },
           "-=0.5",
         )
         .from(
@@ -119,7 +119,8 @@ export default function HeroAnimated() {
 
           <h1 className="text-5xl md:text-7xl font-black text-white mb-6 leading-[1.05] tracking-tight">
             <span data-hero="line" className="block">
-              Build. Travel. Look Good.
+              Build. Travel. Look Good.{" "}
+              <br className="sm:hidden" />
             </span>
             <span data-hero="line" className="ff-shine block">
               Live Without Stress.

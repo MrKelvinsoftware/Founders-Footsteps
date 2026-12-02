@@ -22,11 +22,10 @@ const services = [
 
 const company = [
   { name: "About Us", href: "/about" },
-  { name: "Our Founder", href: "/about" },
+  { name: "Our Founder", href: "/about#founder" },
   { name: "Careers", href: "/careers" },
   { name: "Press", href: "/press" },
   { name: "Contact", href: "/contact" },
-  { name: "Admin Portal", href: "/admin" },
 ];
 
 const support = [
@@ -68,7 +67,7 @@ export default function Footer() {
           </div>
           <div className="flex flex-wrap gap-3">
             <RequestQuoteModal topic="General Inquiry" buttonLabel="Request a free quote" className="px-6 py-3 rounded-full font-semibold transition" variant="solid" />
-            <a href="https://wa.me/233261404904?text=Hello%20Founders%20%26%20Footsteps" target="_blank" rel="noreferrer" className="px-6 py-3 rounded-full border border-white/30 text-white font-semibold hover:bg-white/10 transition flex items-center gap-2">
+            <a href="https://wa.me/233257664762?text=Hello%20Founders%20%26%20Footsteps" target="_blank" rel="noreferrer" className="px-6 py-3 rounded-full border border-white/30 text-white font-semibold hover:bg-white/10 transition flex items-center gap-2">
               <MessageCircle className="w-4 h-4" /> Chat on WhatsApp
             </a>
           </div>
@@ -108,7 +107,7 @@ export default function Footer() {
             <div className="space-y-3 text-sm">
               <div className="flex items-start gap-3 text-white/70"><Phone className="w-4 h-4 mt-0.5 flex-shrink-0" /> <span>{b.phone || "0261404904"}</span></div>
               <div className="flex items-start gap-3 text-white/70"><MessageCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> <span>WhatsApp: {b.whatsapp || "0257664762"}</span></div>
-              <div className="flex items-start gap-3 text-white/70"><Mail className="w-4 h-4 mt-0.5 flex-shrink-0" /> <span>{b.email || "phrimpongkelvin@gmail.com"}</span></div>
+              <div className="flex items-start gap-3 text-white/70"><Mail className="w-4 h-4 mt-0.5 flex-shrink-0" /> <span>{b.email || "support@foundersfootsteps.com"}</span></div>
               <div className="flex items-start gap-3 text-white/70"><MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" /> <span>{b.address || "Accra, Ghana"}</span></div>
             </div>
           </div>

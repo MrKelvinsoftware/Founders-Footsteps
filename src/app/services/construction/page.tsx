@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import NotifyStatus from "@/components/NotifyStatus";
 import ServiceInfoBanner from "@/components/ServiceInfoBanner";
 import type { Property } from "@/app/api/admin/properties/route";
+import PolicySection from "@/components/PolicySection";
 
 // ─── Page mode ────────────────────────────────────────────────────────────────
 type PageMode = "build" | "properties";
@@ -881,7 +882,18 @@ export default function ConstructionPage() {
         </aside>
       </div>
       </>}
-    </div>
+    <PolicySection
+        heading="What each package includes — and what happens next"
+        intro="The estimator above prices your project from live 2026 Ghana market rates, split by build stage."
+        items={[
+          { term: "Standard — GH₵4,200/m²", detail: "Local materials, standard plastering, basic tiling, local furniture and basic appliances. A solid, functional build on a controlled budget." },
+          { term: "Mid — GH₵7,000/m²", detail: "POP ceilings, porcelain tiles, fitted kitchen, premium security doors and full furnishing — our most requested finish." },
+          { term: "Premium", detail: "Top-spec finishes throughout with imported fittings and full furnishing, priced per square metre once we've reviewed your drawings." },
+          { term: "How the estimate breaks down", detail: "Your total splits into substructure, finishing, furnishing and utilities, plus parking and any features you select. It is a preliminary figure, not a fixed quote." },
+        ]}
+        note={<><strong>After you submit:</strong> your request reaches us with the estimate attached and a project manager contacts you within one working day to confirm scope, walk the site, and convert the estimate into a fixed written quotation. Nothing is charged at this stage and no work begins until you approve the quotation in writing.</>}
+      />
+      </div>
   );
 }
 
