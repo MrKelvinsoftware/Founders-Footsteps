@@ -134,9 +134,19 @@ export function pay(opts: PayOptions): void {
 export async function verifyPaystackTransaction(reference: string): Promise<{
   ok: boolean;
   status?: string;
+  /** Amount in GHS (human readable). */
   amount?: number;
+  /**
+   * Amount in pesewas — Paystack's smallest currency unit (1 GHS = 100
+   * pesewas). THIS is the field to use for comparisons: `amount` has already
+   * been divided by 100, so comparing it against a pesewas figure will never
+   * match (that unit mismatch used to fail every single payment).
+   */
+  amountPesewas?: number;
   currency?: string;
   paid?: boolean;
+  /** Paystack's own message ("Invalid API key", "Transaction reference not found"…). */
+  message?: string;
 }> {
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
   if (!secretKey) return { ok: false };
@@ -151,13 +161,16 @@ export async function verifyPaystackTransaction(reference: string): Promise<{
       return {
         ok: true,
         status: tx.status,
-        amount: tx.amount / 100, // pesewas to GHS
+        amount: tx.amount / 100, // GHS
+        amountPesewas: tx.amount, // integer pesewas — use for comparisons
         currency: tx.currency,
         paid: tx.status === "success",
       };
     }
-    return { ok: false };
-  } catch {
-    return { ok: false };
+    // Paystack refused the reference (bad ref, revoked key, wrong environment…).
+    // Surface its message so a failure is diagnosable instead of generic.
+    return { ok: false, message: (data as { message?: string })?.message ?? "Verification rejected" };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Network error contacting Paystack" };
   }
 }

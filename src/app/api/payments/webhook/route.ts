@@ -91,9 +91,14 @@ export async function POST(req: Request) {
       return Response.json({ ok: true, message: "Verification failed — ignored" });
     }
 
-    // Amount & currency validation
-    if (verification.amount !== amount / 100) {
-      console.error(`[WEBHOOK] Amount mismatch: webhook ${amount}, verification ${verification.amount}`);
+    // Amount & currency validation — integer pesewas on both sides.
+    // (`amount` from the webhook is pesewas; `verification.amount` is GHS, so
+    //  the old `verification.amount !== amount / 100` compared across units
+    //  and relied on float equality.)
+    const verifiedPesewas =
+      verification.amountPesewas ?? Math.round((verification.amount ?? 0) * 100);
+    if (verifiedPesewas !== amount) {
+      console.error(`[WEBHOOK] Amount mismatch: webhook ${amount} pesewas, verified ${verifiedPesewas} pesewas`);
       return Response.json({ ok: false, error: "Amount mismatch" }, { status: 400 });
     }
 

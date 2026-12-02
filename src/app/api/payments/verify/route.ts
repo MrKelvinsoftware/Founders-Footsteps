@@ -88,9 +88,21 @@ export async function POST(req: Request) {
     // ── 3. Server-side Paystack verification ──────────────────────────
     const verification = await verifyPaystackTransaction(reference.trim());
     if (!verification.ok || !verification.paid) {
-      console.error("[PAYMENT] Verification failed for ref:", reference, verification);
+      // `message` is Paystack's own reason — critical for diagnosing a bad or
+      // revoked secret key versus a reference that simply doesn't exist.
+      console.error(
+        "[PAYMENT] Verification failed for ref:",
+        reference,
+        JSON.stringify(verification),
+      );
       return Response.json(
-        { ok: false, error: "We could not verify your payment. If you were charged, please contact support with reference " + reference },
+        {
+          ok: false,
+          error:
+            "We could not verify your payment" +
+            (verification.message ? ` (${verification.message})` : "") +
+            `. If you were charged, please contact support with reference ${reference}.`,
+        },
         { status: 402 },
       );
     }
@@ -159,14 +171,29 @@ export async function POST(req: Request) {
     const serverTotal = Math.round((serverSubtotal + serverShipping) * 100) / 100;
 
     // ── 5. Amount & currency validation ───────────────────────────────
-    // Paystack returns amount in pesewas (kobo); convert our total the same way.
+    // Compare in INTEGER pesewas (Paystack's smallest unit) — never across
+    // units and never as floats.
+    //
+    // This was broken: verifyPaystackTransaction() returns `amount` already
+    // divided by 100 (GHS), but this check compared it against a pesewas
+    // figure. A GH₵500 order produced 500 vs 50000, so EVERY payment failed
+    // here with "amount does not match" after the customer had been charged.
+    const verifiedPesewas =
+      verification.amountPesewas ?? Math.round((verification.amount ?? 0) * 100);
     const expectedPesewas = Math.round(serverTotal * 100);
-    if (verification.amount !== expectedPesewas) {
+
+    if (verifiedPesewas !== expectedPesewas) {
       console.error(
-        `[PAYMENT] Amount mismatch for ref ${reference}: expected ${expectedPesewas} pesewas (GH₵${serverTotal}), Paystack returned ${verification.amount} pesewas`,
+        `[PAYMENT] Amount mismatch for ref ${reference}: expected ${expectedPesewas} pesewas (GH₵${serverTotal}), ` +
+          `Paystack returned ${verifiedPesewas} pesewas (GH₵${(verifiedPesewas / 100).toFixed(2)})`,
       );
       return Response.json(
-        { ok: false, error: "The payment amount does not match the order total. Please contact support." },
+        {
+          ok: false,
+          error:
+            `The payment amount (GH₵${(verifiedPesewas / 100).toFixed(2)}) does not match your order total ` +
+            `(GH₵${serverTotal.toFixed(2)}). Please contact support with reference ${reference}.`,
+        },
         { status: 402 },
       );
     }

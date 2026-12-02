@@ -45,11 +45,18 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               // Next.js needs unsafe-inline/eval for its runtime; narrow this once you add a nonce
               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.paystack.co",
-              "style-src 'self' 'unsafe-inline'",
+              // Paystack's inline checkout loads button.min.css from paystack.com
+              "style-src 'self' 'unsafe-inline' https://paystack.com",
               "img-src 'self' data: blob: https://images.unsplash.com https://plus.unsplash.com https://res.cloudinary.com https://*.amazonaws.com https://*.supabase.co",
               "font-src 'self' data:",
-              "connect-src 'self' https://api.paystack.co https://resend.com",
-              "frame-src https://js.paystack.co",
+              // api.paystack.co = verification calls; checkout.paystack.com = the popup
+              // talking back to us. resend.com = transactional email.
+              "connect-src 'self' https://api.paystack.co https://checkout.paystack.com https://resend.com",
+              // CRITICAL: Paystack's inline popup sets iframe.src to
+              // "https://checkout.paystack.com/popup". This used to allow only
+              // js.paystack.co, so the browser REFUSED TO FRAME the checkout and
+              // clicking "Pay" did nothing. Both hosts must be allowed.
+              "frame-src https://js.paystack.co https://checkout.paystack.com",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
