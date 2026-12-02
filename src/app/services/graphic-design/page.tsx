@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Palette, CheckCircle, ArrowRight, Star, Sparkles, PenTool, Image, Layers, FileText, Mail, Phone, User, MessageSquare, Shield } from "lucide-react";
+import { Palette, CheckCircle, ArrowRight, Star, Sparkles, PenTool, Image as ImageIcon, Layers, FileText, Mail, Phone, User, MessageSquare, Shield } from "lucide-react";
 import { addSubmission } from "@/lib/submissions";
 import { pay } from "@/lib/payments";
 import NotifyStatus from "@/components/NotifyStatus";
@@ -307,7 +307,7 @@ export default function GraphicDesignPage() {
               <div className="p-6">
                 {cart.length === 0 ? (
                   <div className="text-center py-8">
-                    <Image className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                    <ImageIcon className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                     <p className="text-slate-500">Add services to your quote</p>
                   </div>
                 ) : (

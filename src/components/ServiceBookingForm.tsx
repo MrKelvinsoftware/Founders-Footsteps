@@ -300,7 +300,7 @@ export default function ServiceBookingForm({ serviceLineSlug }: ServiceBookingFo
             placeholder="233261404904 (with country code)"
           />
           <p className="text-xs text-slate-500 mt-1">
-            We'll send your booking confirmation and invoice to this number
+            We&apos;ll send your booking confirmation and invoice to this number
           </p>
         </div>
 

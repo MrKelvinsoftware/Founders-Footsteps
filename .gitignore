@@ -36,7 +36,3 @@ _*.js
 _*.sh
 *.tmp.js
 
-
-# Sensitive scripts - never commit
-_*.py
-_*.js

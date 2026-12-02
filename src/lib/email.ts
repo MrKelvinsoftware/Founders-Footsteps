@@ -22,7 +22,6 @@ async function sendViaBrevo(to: string, subject: string, html: string): Promise<
   });
 
   return new Promise((resolve) => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const https = require("https");
     const req = https.request(
       {

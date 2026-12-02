@@ -1,0 +1,161 @@
+"use client";
+
+import Link from "next/link";
+import { useLayoutEffect, useRef } from "react";
+import { ShoppingBag, CheckCircle } from "lucide-react";
+import { gsap, prefersReducedMotion, EASE } from "@/components/anim/motion";
+import RequestQuoteModal from "@/components/RequestQuoteModal";
+
+const TRUST = [
+  "Secure Paystack payments",
+  "9 service lines",
+  "Fast delivery in Accra",
+  "Real human support",
+];
+
+/**
+ * Animated homepage hero.
+ *
+ *  • Staggered entrance timeline — badge, headline, copy, CTAs, trust row.
+ *  • Scroll-linked parallax on the background image plus a gentle fade/scale
+ *    of the content, so the hero dissolves into the next section instead of
+ *    cutting to it (the "cinematic" transition from the brief).
+ *  • Fully static when the visitor prefers reduced motion.
+ */
+export default function HeroAnimated() {
+  const root = useRef<HTMLElement>(null);
+  const bg = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || prefersReducedMotion()) return;
+
+    const ctx = gsap.context(() => {
+      // ── Entrance ──────────────────────────────────────────────────────
+      const tl = gsap.timeline({ defaults: { ease: EASE.soft } });
+      tl.from("[data-hero='badge']", { y: 24, opacity: 0, duration: 0.7 })
+        .from(
+          "[data-hero='line']",
+          { y: 54, opacity: 0, duration: 1, stagger: 0.12 },
+          "-=0.35",
+        )
+        .from("[data-hero='copy']", { y: 30, opacity: 0, duration: 0.85 }, "-=0.55")
+        .from(
+          "[data-hero='cta']",
+          { y: 26, opacity: 0, duration: 0.7, stagger: 0.1 },
+          "-=0.5",
+        )
+        .from(
+          "[data-hero='trust'] > *",
+          { y: 18, opacity: 0, duration: 0.6, stagger: 0.07 },
+          "-=0.4",
+        );
+
+      // ── Scroll parallax + dissolve ────────────────────────────────────
+      // Background drifts slower than the page for depth.
+      gsap.to(bg.current, {
+        yPercent: 22,
+        ease: "none",
+        scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: true },
+      });
+
+      // Content eases out as you leave — the hand-off to the next section.
+      gsap.to("[data-hero='content']", {
+        y: -70,
+        opacity: 0.25,
+        scale: 0.97,
+        ease: "none",
+        scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: true },
+      });
+
+      // Headline gets a very subtle scale-up as it enters the viewport.
+      gsap.fromTo(
+        "[data-hero='line']",
+        { letterSpacing: "0.04em" },
+        {
+          letterSpacing: "-0.02em",
+          ease: "none",
+          scrollTrigger: { trigger: el, start: "top top", end: "40% top", scrub: true },
+        },
+      );
+    }, el);
+
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <section
+      ref={root}
+      className="relative min-h-[720px] md:min-h-[820px] flex items-center overflow-hidden bg-slate-950"
+    >
+      {/* Parallax backdrop */}
+      <div
+        ref={bg}
+        className="absolute inset-0 -bottom-[15%] bg-cover bg-center bg-no-repeat will-change-transform"
+        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1920&q=80')" }}
+      />
+      {/* Layered overlays for depth */}
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-900/55 to-slate-950/95" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(245,185,66,0.16),transparent_58%)]" />
+      <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+
+      <div data-hero="content" className="relative z-10 container mx-auto px-4 pt-28 pb-24 will-change-transform">
+        <div className="max-w-3xl mx-auto text-center">
+          <div
+            data-hero="badge"
+            className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2 text-white/90 text-sm mb-8"
+          >
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            One trusted brand for every service you need
+          </div>
+
+          <h1 className="text-5xl md:text-7xl font-black text-white mb-6 leading-[1.05] tracking-tight">
+            <span data-hero="line" className="block">
+              Build. Travel. Look Good.
+            </span>
+            <span data-hero="line" className="block text-amber-400">
+              Live Without Stress.
+            </span>
+          </h1>
+
+          <p data-hero="copy" className="text-lg md:text-xl text-white/75 mb-10 max-w-2xl mx-auto leading-relaxed">
+            Founders &amp; Footsteps brings construction, car rental, catering, travel,
+            logistics, tech repairs, salon, and shopping under one roof — one team, not eight.
+          </p>
+
+          <div className="flex flex-wrap justify-center gap-4 mb-12">
+            <Link
+              data-hero="cta"
+              href="/marketplace"
+              className="group inline-flex items-center gap-2.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-black px-8 py-4 rounded-full transition-all duration-300 shadow-lg shadow-amber-400/30 hover:shadow-amber-400/50 hover:-translate-y-0.5 text-base"
+            >
+              <ShoppingBag className="w-5 h-5" /> Shop Marketplace
+            </Link>
+            <div data-hero="cta">
+              <RequestQuoteModal
+                topic="General Inquiry"
+                buttonLabel="Get a Free Quote"
+                className="inline-flex items-center gap-2.5 bg-white hover:bg-slate-100 text-slate-900 font-black px-8 py-4 rounded-full transition-all duration-300 shadow-lg hover:-translate-y-0.5 text-base"
+                variant="outline"
+              />
+            </div>
+          </div>
+
+          <div data-hero="trust" className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-white/60">
+            {TRUST.map((t) => (
+              <span key={t} className="flex items-center gap-1.5">
+                <CheckCircle className="w-4 h-4 text-amber-400/80" /> {t}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Scroll cue */}
+      <div className="absolute bottom-7 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 text-white/45">
+        <span className="text-[10px] uppercase tracking-[0.3em]">Scroll</span>
+        <span className="w-px h-9 bg-gradient-to-b from-amber-400/80 to-transparent" />
+      </div>
+    </section>
+  );
+}

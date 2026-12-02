@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Menu, X, ShoppingCart, ChevronDown, LogOut, LayoutDashboard,
   Home, Car, Utensils, Plane, Scissors, Truck, Wrench, ShoppingBag,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { getCartCount, getWishlist, CART_EVENT, WISHLIST_EVENT } from "@/lib/cartStorage";
+import { normalizeBranding } from "@/lib/branding";
 
 type BrandingData = {
   logo?: string;
@@ -33,6 +34,7 @@ const serviceLinks = [
 
 export default function Navigation() {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, logout, isAdmin } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -47,8 +49,8 @@ export default function Navigation() {
 
   useEffect(() => {
     // Load branding
-    try { const c = localStorage.getItem("ff_branding"); if (c) setBranding(JSON.parse(c)); } catch { /* ignore */ }
-    fetch("/api/admin/branding").then(r => r.json()).then(d => { if (d.ok && d.data) { setBranding(d.data); try { localStorage.setItem("ff_branding", JSON.stringify(d.data)); } catch { /* ignore */ } } }).catch(() => {});
+    try { const c = localStorage.getItem("ff_branding"); if (c) setBranding(normalizeBranding(JSON.parse(c))); } catch { /* ignore */ }
+    fetch("/api/admin/branding").then(r => r.json()).then(d => { if (d.ok && d.data) { const clean = normalizeBranding(d.data); setBranding(clean); try { localStorage.setItem("ff_branding", JSON.stringify(clean)); } catch { /* ignore */ } } }).catch(() => {});
 
     // Scroll
     const onScroll = () => setScrolled(window.scrollY > 10);
@@ -84,13 +86,28 @@ export default function Navigation() {
     }
   }, [user]);
 
-  useEffect(() => { setMobileOpen(false); setServicesOpen(false); setUserOpen(false); }, [router]);
+  // Close transient menus when the route changes.
+  // The previous effect depended on `router`, which is a stable object, so it only
+  // ran once on mount and menus were never actually closed on navigation. Using the
+  // pathname plus React's documented "adjust state during render" pattern closes
+  // them synchronously on route change without an extra render pass.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setMobileOpen(false);
+    setServicesOpen(false);
+    setUserOpen(false);
+  }
 
   const handleLogout = useCallback(() => { logout(); setUserOpen(false); setMobileOpen(false); router.push("/"); }, [logout, router]);
 
   // ── Logo rendering ────────────────────────────────────────────────────────
+  // ── Single-logo rule ──────────────────────────────────────────────────────
+  // A full `logo` renders ALONE (no mark, no name beside it) so the brand only
+  // appears once in the header. No CSS filter is applied: inverting a logo that
+  // has its own baked-in background produced a solid white box.
   const logoEl = branding.logo ? (
-    <img src={branding.logo} alt={branding.brandName || "Founders & Footsteps"} className={`h-8 max-w-[160px] object-contain transition-all ${scrolled ? "" : "brightness-0 invert"}`} />
+    <img src={branding.logo} alt={branding.brandName || "Founders & Footsteps"} className="h-10 max-w-[180px] object-contain transition-all" />
   ) : branding.logoMark ? (
     <div className="flex items-center gap-2.5">
       <img src={branding.logoMark} alt="" className="w-8 h-8 rounded-lg object-cover" />

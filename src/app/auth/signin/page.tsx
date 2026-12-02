@@ -5,20 +5,23 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
+import { normalizeBranding } from "@/lib/branding";
 
 // ── Loads the brand logo from the branding API (same source as Navigation)
 function SiteLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   const [b, setB] = useState<{ logo?: string; logoMark?: string; brandName?: string; brandColor?: string } | null>(null);
 
   useEffect(() => {
-    try { const c = localStorage.getItem("ff_branding"); if (c) setB(JSON.parse(c)); } catch { /* ignore */ }
+    try { const c = localStorage.getItem("ff_branding"); if (c) setB(normalizeBranding(JSON.parse(c))); } catch { /* ignore */ }
     fetch("/api/admin/branding").then(r => r.json()).then(d => { if (d.ok && d.data) { setB(d.data); try { localStorage.setItem("ff_branding", JSON.stringify(d.data)); } catch { /* ignore */ } } }).catch(() => {});
   }, []);
 
   const h = size === "sm" ? "h-7" : size === "lg" ? "h-12" : "h-9";
   const sq = size === "sm" ? "w-7 h-7 text-sm" : size === "lg" ? "w-12 h-12 text-2xl" : "w-9 h-9 text-base";
 
-  if (b?.logo) return <img src={b.logo} alt={b.brandName || "Founders & Footsteps"} className={`${h} max-w-[200px] object-contain brightness-0 invert`} />;
+  // Full logo wins over the mark, and no filter is applied (inverting a logo
+  // that has its own background renders an empty white box).
+  if (b?.logo) return <img src={b.logo} alt={b.brandName || "Founders & Footsteps"} className={`${h} max-w-[200px] object-contain`} />;
   if (b?.logoMark) return <img src={b.logoMark} alt={b.brandName || "Founders & Footsteps"} className={`${sq} rounded-lg object-cover`} />;
   return (
     <div className={`${sq} rounded-lg flex items-center justify-center font-bold text-white flex-shrink-0`} style={{ backgroundColor: b?.brandColor || "#2563eb" }}>

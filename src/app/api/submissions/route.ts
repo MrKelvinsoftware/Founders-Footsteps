@@ -4,6 +4,7 @@ import { desc, eq, and, sql } from "drizzle-orm";
 import { generateOrderNumber, generateBookingNumber } from "@/lib/otp";
 import { classifySubmission, generateSummary } from "@/lib/intelligence";
 import { sendOtpEmail, sendEmail } from "@/lib/email";
+import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,25 @@ export async function GET(req: Request) {
     if (status) conditions.push(eq(submissions.status, status));
     // Filter by kind stored in payload metadata
     if (kind) conditions.push(sql`${submissions.payload}->>'_kind' = ${kind}`);
+
+    // ── Server-side authorization ──────────────────────────────────────────
+    // This endpoint previously returned up to 500 rows of customer PII
+    // (names, emails, phones, order totals) to ANY unauthenticated visitor,
+    // and the account page filtered them client-side — so every other
+    // customer's orders were already sitting in the browser.
+    //
+    // Now: authentication is required, and non-admins only ever receive their
+    // own rows. `mine=1` forces own-only even for admins, so an admin viewing
+    // their own account page still sees only their own orders.
+    const session = await getSessionUser();
+    if (!session) {
+      return Response.json({ ok: false, error: "Authentication required" }, { status: 401 });
+    }
+    const isAdmin = session.role === "admin" || session.role === "staff";
+    const mine = url.searchParams.get("mine") === "1";
+    if (mine || !isAdmin) {
+      conditions.push(sql`lower(${submissions.email}) = lower(${session.email})`);
+    }
 
     const rows = await db
       .select()

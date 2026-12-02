@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Mail, Phone, MapPin, MessageCircle, ArrowUpRight } from "lucide-react";
 import RequestQuoteModal from "./RequestQuoteModal";
+import { normalizeBranding } from "@/lib/branding";
 
 type BrandingData = { logo?: string; logoMark?: string; brandName?: string; tagline?: string; brandColor?: string; phone?: string; whatsapp?: string; email?: string; address?: string; footerText?: string };
 
@@ -43,7 +44,7 @@ export default function Footer() {
     // Try localStorage first
     try {
       const s = localStorage.getItem("ff_branding");
-      if (s) setB(JSON.parse(s));
+      if (s) setB(normalizeBranding(JSON.parse(s)));
     } catch { /* ignore */ }
     
     // Then fetch from server
@@ -51,8 +52,8 @@ export default function Footer() {
       .then((res) => res.json())
       .then((data) => {
         if (data.ok && data.data) {
-          setB(data.data);
-          localStorage.setItem("ff_branding", JSON.stringify(data.data));
+          setB(normalizeBranding(data.data));
+          localStorage.setItem("ff_branding", JSON.stringify(normalizeBranding(data.data)));
         }
       })
       .catch(() => {});

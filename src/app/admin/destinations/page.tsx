@@ -21,6 +21,11 @@ interface Destination {
   createdAt: string;
 }
 
+// Impure helpers live at module scope so they are never called during render —
+// they are only invoked from event handlers (handleSubmit).
+const newDestinationId = () => Date.now().toString();
+const nowIso = () => new Date().toISOString();
+
 export default function AdminDestinationsPage() {
   const { data: stored, setData: setStored, save: saveToDb, saving } = useAdminCms<Destination[]>("admin-destinations", []);
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -68,7 +73,7 @@ export default function AdminDestinationsPage() {
       updated = destinations.map(d => d.id === editingDest.id ? { ...d, ...formData, reviewCount: parseInt(formData.reviewCount) } as Destination : d);
       showNotification("success", "Destination updated!");
     } else {
-      const newDest: Destination = { id: Date.now().toString(), ...formData, reviewCount: parseInt(formData.reviewCount), createdAt: new Date().toISOString() };
+      const newDest: Destination = { id: newDestinationId(), ...formData, reviewCount: parseInt(formData.reviewCount), createdAt: nowIso() };
       updated = [newDest, ...destinations];
       showNotification("success", "Destination created!");
     }

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { products as seedProducts, categories, type Product } from "@/lib/products";
+import ProductViewTracker from "@/components/marketplace/ProductViewTracker";
 import { db } from "@/db";
 import { cmsContent } from "@/db/schema";
 import { eq } from "drizzle-orm";

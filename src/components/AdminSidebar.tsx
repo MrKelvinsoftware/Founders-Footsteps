@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
+import { normalizeBranding } from "@/lib/branding";
 import {
   LayoutDashboard, Users, Package, Calendar, ShoppingCart, FileText, MapPin,
   TrendingUp, Menu, Home, LogOut, Mail, Tag, Plane, PenSquare, ChevronLeft,
@@ -109,11 +110,11 @@ export default function AdminSidebar() {
     // Load branding for logo display — try localStorage first, then server
     try {
       const cached = localStorage.getItem("ff_branding");
-      if (cached) setBranding(JSON.parse(cached));
+      if (cached) setBranding(normalizeBranding(JSON.parse(cached)));
     } catch { /* ignore */ }
     fetch("/api/admin/branding")
       .then((r) => r.json())
-      .then((d) => { if (d.ok && d.data) { setBranding(d.data); localStorage.setItem("ff_branding", JSON.stringify(d.data)); } })
+      .then((d) => { if (d.ok && d.data) { const clean = normalizeBranding(d.data); setBranding(clean); localStorage.setItem("ff_branding", JSON.stringify(clean)); } })
       .catch(() => {});
   }, []);
 
@@ -122,9 +123,13 @@ export default function AdminSidebar() {
     router.push("/admin");
   }, [logout, router]);
 
-  useEffect(() => {
+  // Close the mobile drawer when the route changes, using React's documented
+  // "adjust state during render" pattern (closes synchronously, no extra render).
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     setMobileOpen(false);
-  }, [pathname]);
+  }
 
   const isActive = (href?: string) => {
     if (!href) return false;

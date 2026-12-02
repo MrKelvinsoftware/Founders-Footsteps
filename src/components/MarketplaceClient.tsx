@@ -23,6 +23,13 @@ export default function MarketplaceClient({
   const products = serverProducts;
 
   const [query, setQuery] = useState("");
+  // Seed the search box from ?q= on mount so external entry points — the
+  // account page's search bar, shared links — land here with the term applied.
+  // Deferred to an effect to avoid an SSR/hydration mismatch.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setQuery(q);
+  }, []);
   const [activeCat, setActiveCat] = useState<string>("all");
   const [sort, setSort] = useState<Sort>("featured");
   const [maxPrice, setMaxPrice] = useState<number>(20000);
@@ -122,7 +129,10 @@ export default function MarketplaceClient({
   };
 
   // ── Sidebar ───────────────────────────────────────────────────
-  const SidebarContent = () => (
+  // A render function, not a nested component. Defining a component inside
+  // render gives it a brand-new type every render, so React unmounts and
+  // remounts it (dropping any state) on every parent update.
+  const renderSidebar = () => (
     <div className="space-y-8">
       {/* Categories */}
       <div>
@@ -356,7 +366,7 @@ export default function MarketplaceClient({
         {/* Desktop sidebar — sticky, does NOT scroll with page */}
         <aside className="hidden lg:block">
           <div className="sticky top-20 max-h-[calc(100vh-5rem)] overflow-y-auto scrollbar-hide">
-            <SidebarContent />
+            {renderSidebar()}
           </div>
         </aside>
 
@@ -380,7 +390,7 @@ export default function MarketplaceClient({
                 <h2 className="font-display text-xl text-slate-900">Filters</h2>
                 <button onClick={() => setMobileFiltersOpen(false)} className="p-2 rounded-xl hover:bg-slate-100"><X className="w-5 h-5" /></button>
               </div>
-              <SidebarContent />
+              {renderSidebar()}
               <button onClick={() => setMobileFiltersOpen(false)} className="mt-6 w-full py-3.5 rounded-xl bg-slate-900 text-white font-semibold">
                 Show {filtered.length} results
               </button>

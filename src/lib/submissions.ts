@@ -27,11 +27,17 @@ export type Submission = {
   payload: Record<string, unknown>;
 };
 
-export async function getSubmissions(filters?: { type?: SubmissionType; status?: SubmissionStatus }): Promise<Submission[]> {
+export async function getSubmissions(filters?: {
+  type?: SubmissionType;
+  status?: SubmissionStatus;
+  /** Scope to the signed-in user's own records (server-enforced). */
+  mine?: boolean;
+}): Promise<Submission[]> {
   try {
     const params = new URLSearchParams();
     if (filters?.type) params.set("type", filters.type);
     if (filters?.status) params.set("status", filters.status);
+    if (filters?.mine) params.set("mine", "1");
     const qs = params.toString();
     const res = await fetch(`/api/submissions${qs ? `?${qs}` : ""}`, { cache: "no-store" });
     const data = await res.json();

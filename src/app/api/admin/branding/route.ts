@@ -2,6 +2,7 @@ import { db } from "@/db";
 import { cmsContent } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/session";
+import { normalizeBranding, hasFullLogo } from "@/lib/branding";
 
 const SLUG = "site-branding";
 
@@ -13,7 +14,15 @@ export async function GET() {
       .from(cmsContent)
       .where(eq(cmsContent.slug, SLUG))
       .limit(1);
-    return Response.json({ ok: true, data: row?.content ?? null });
+
+    // normalizeBranding enforces the single-logo rule so legacy rows that
+    // accidentally stored the same image in both `logo` and `logoMark`
+    // stop producing duplicate brand images in the UI.
+    const data = row?.content
+      ? normalizeBranding(row.content as Record<string, unknown>)
+      : null;
+
+    return Response.json({ ok: true, data });
   } catch {
     return Response.json({ ok: false }, { status: 500 });
   }
@@ -27,6 +36,11 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
+
+    // Enforce the single-logo rule before persisting: a full logo always
+    // supersedes the mark, so the admin can never save a duplicate pair.
+    const content = normalizeBranding(body as Record<string, unknown>);
+
     const [existing] = await db
       .select()
       .from(cmsContent)
@@ -36,18 +50,21 @@ export async function POST(req: Request) {
     if (existing) {
       await db
         .update(cmsContent)
-        .set({ content: body, updatedAt: new Date() })
+        .set({ content, updatedAt: new Date() })
         .where(eq(cmsContent.slug, SLUG));
     } else {
       await db.insert(cmsContent).values({
         slug: SLUG,
         title: "Site Branding",
-        content: body,
+        content,
         isPublished: true,
       });
     }
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, data: content });
   } catch {
     return Response.json({ ok: false, error: "Server error" }, { status: 500 });
   }
 }
+
+// Re-exported for convenience so admin UI and API share one rule.
+export { hasFullLogo };

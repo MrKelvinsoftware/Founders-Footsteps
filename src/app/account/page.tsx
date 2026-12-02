@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { Search, MessageCircle, HelpCircle, LifeBuoy, Clock } from "lucide-react";
+import { getRecentlyViewed, clearRecentlyViewed, RECENT_EVENT, type RecentEntry } from "@/lib/recentlyViewed";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -72,7 +74,9 @@ export default function AccountPage() {
     setActivityLoading(true);
     try {
       const [all, inboxRes] = await Promise.all([
-        getSubmissions(),
+        // `mine` is enforced server-side — the API scopes rows to this session,
+        // so the client-side filter below is defence-in-depth, not the only guard.
+        getSubmissions({ mine: true }),
         fetch("/api/inbox?count=true").then((r) => r.json()).catch(() => ({ unreadCount: 0 })),
       ]);
       setSubmissions(all.filter((s) => s.customer?.email?.toLowerCase() === user.email.toLowerCase()));
@@ -177,6 +181,35 @@ export default function AccountPage() {
   };
 
   // ── Loading ───────────────────────────────────────────────────────────────
+  // ── Account search → hands off to the real marketplace search (?q=) ─────
+  const [term, setTerm] = useState("");
+  const submitSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = term.trim();
+    router.push(q ? `/marketplace?q=${encodeURIComponent(q)}` : "/marketplace");
+  };
+
+  // ── Recently viewed (real browsing history, local to this browser) ──────
+  const [recent, setRecent] = useState<RecentEntry[]>([]);
+  useEffect(() => {
+    const sync = () => setRecent(getRecentlyViewed());
+    sync();
+    window.addEventListener(RECENT_EVENT, sync);
+    return () => window.removeEventListener(RECENT_EVENT, sync);
+  }, []);
+
+  // ── Company WhatsApp, read from the same branding record the footer uses
+  const [waNumber, setWaNumber] = useState("233257664762");
+  useEffect(() => {
+    fetch("/api/admin/branding")
+      .then((r) => r.json())
+      .then((d) => {
+        const raw = String(d?.data?.whatsapp || "").replace(/\D/g, "");
+        if (raw) setWaNumber(raw.startsWith("233") ? raw : `233${raw.replace(/^0/, "")}`);
+      })
+      .catch(() => {});
+  }, []);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -229,6 +262,87 @@ export default function AccountPage() {
           </div>
         </div>
       </section>
+
+      {/* ── Search + Support ──────────────────────────────────────────── */}
+      <section className="bg-slate-900 pb-8">
+        <div className="container mx-auto px-4 max-w-4xl space-y-5">
+          <form onSubmit={submitSearch} className="flex gap-2" role="search">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <input
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+                type="search"
+                aria-label="Search marketplace products"
+                placeholder="Search products, brands and categories…"
+                className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+            <button type="submit" className="px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm transition-colors active:scale-95">
+              Search
+            </button>
+          </form>
+
+          <div className="grid sm:grid-cols-3 gap-3">
+            <a
+              href={`https://wa.me/${waNumber}?text=${encodeURIComponent("Hello Founders & Footsteps — I need help with my account.")}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 rounded-xl bg-white/5 border border-white/10 px-4 py-3.5 hover:bg-white/10 transition-colors group"
+            >
+              <MessageCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-white text-sm font-semibold">WhatsApp</p>
+                <p className="text-slate-400 text-xs truncate">Chat with our team</p>
+              </div>
+            </a>
+            <Link href="/help" className="flex items-center gap-3 rounded-xl bg-white/5 border border-white/10 px-4 py-3.5 hover:bg-white/10 transition-colors">
+              <HelpCircle className="w-5 h-5 text-blue-300 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-white text-sm font-semibold">Help &amp; Support</p>
+                <p className="text-slate-400 text-xs truncate">FAQs and guides</p>
+              </div>
+            </Link>
+            <Link href="/contact" className="flex items-center gap-3 rounded-xl bg-white/5 border border-white/10 px-4 py-3.5 hover:bg-white/10 transition-colors">
+              <LifeBuoy className="w-5 h-5 text-amber-300 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-white text-sm font-semibold">Contact us</p>
+                <p className="text-slate-400 text-xs truncate">Open a support request</p>
+              </div>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Recently viewed ───────────────────────────────────────────── */}
+      {recent.length > 0 && (
+        <section className="bg-white border-b border-slate-200">
+          <div className="container mx-auto px-4 max-w-4xl py-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Recently viewed</h2>
+              <button onClick={clearRecentlyViewed} className="text-xs text-slate-400 hover:text-red-500 transition-colors">
+                Clear history
+              </button>
+            </div>
+            <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
+              {recent.map((r) => (
+                <Link key={r.id} href={`/marketplace/${r.slug}`} className="group w-[132px] shrink-0">
+                  <div className="aspect-square rounded-lg overflow-hidden bg-slate-100 mb-1.5">
+                    {r.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={r.image} alt={r.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    ) : (
+                      <div className="w-full h-full grid place-items-center text-[10px] text-slate-400 text-center px-2">No image</div>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-700 line-clamp-2 leading-snug group-hover:text-blue-600 transition-colors">{r.name}</p>
+                  <p className="text-xs font-bold text-slate-900 mt-0.5">GH₵{parseFloat(r.price || "0").toLocaleString()}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Tab bar */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-30">

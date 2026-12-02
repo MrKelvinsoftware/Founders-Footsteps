@@ -59,12 +59,25 @@ export default function AdminBrandingPage() {
   }, []);
 
   const save = async () => {
-    await adminFetch("/api/admin/branding", {
+    // ── Single-logo rule ────────────────────────────────────────────────
+    // `logo` and `logoMark` are mutually exclusive. If both are populated the
+    // site renders two brand images, so a full logo always clears the mark.
+    const payload: BrandingData =
+      data.logo.trim().length > 0 ? { ...data, logoMark: "" } : data;
+
+    const res = await adminFetch("/api/admin/branding", {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     });
-    // Also store in localStorage for client components
-    localStorage.setItem("ff_branding", JSON.stringify(data));
+    // Mirror the server's sanitised payload (the API also normalises), then
+    // refresh every surface that reads branding from localStorage.
+    let stored = payload;
+    try {
+      const json = await res.json();
+      if (json?.ok && json.data) stored = { ...payload, ...json.data };
+    } catch { /* keep payload */ }
+    setData(stored);
+    localStorage.setItem("ff_branding", JSON.stringify(stored));
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   };
@@ -168,22 +181,49 @@ export default function AdminBrandingPage() {
             </div>
           </div>
 
-          {/* Preview */}
+          {/* Preview — mirrors exactly how the header renders the brand */}
           <div className="bg-slate-50 rounded-xl p-4">
-            <p className="text-xs text-slate-500 mb-3 font-semibold uppercase tracking-wider">Preview</p>
+            <p className="text-xs text-slate-500 mb-3 font-semibold uppercase tracking-wider">
+              Header preview
+            </p>
             <div className="flex items-center gap-3">
-              {data.logoMark ? (
-                <img src={data.logoMark} alt="Logo" className="w-10 h-10 rounded-xl object-cover" />
+              {data.logo ? (
+                /* Full logo → shown alone, exactly like the live header */
+                <img
+                  src={data.logo}
+                  alt={data.brandName || "Logo"}
+                  className="h-10 max-w-[180px] object-contain"
+                />
+              ) : data.logoMark ? (
+                <>
+                  <img src={data.logoMark} alt="Logo" className="w-10 h-10 rounded-xl object-cover" />
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-900 truncate">{data.brandName}</p>
+                    {data.tagline && (
+                      <p className="text-[10px] uppercase tracking-widest text-slate-500 truncate">{data.tagline}</p>
+                    )}
+                  </div>
+                </>
               ) : (
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white text-lg" style={{ backgroundColor: data.brandColor }}>
-                  {data.brandName.charAt(0)}
-                </div>
+                <>
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white text-lg" style={{ backgroundColor: data.brandColor }}>
+                    {data.brandName.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-900 truncate">{data.brandName}</p>
+                    {data.tagline && (
+                      <p className="text-[10px] uppercase tracking-widest text-slate-500 truncate">{data.tagline}</p>
+                    )}
+                  </div>
+                </>
               )}
-              <div>
-                <p className="font-bold text-slate-900">{data.brandName}</p>
-                <p className="text-[10px] uppercase tracking-widest text-slate-500">{data.tagline}</p>
-              </div>
             </div>
+            {data.logo && data.logoMark && (
+              <p className="mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Both images are set. Saving will keep the <strong>Full Logo</strong> and clear the
+                Logo Mark, because a full logo always renders on its own.
+              </p>
+            )}
           </div>
         </div>
 

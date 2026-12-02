@@ -12,6 +12,7 @@ import {
   Scissors, Utensils, Truck, Home, Zap, ChevronRight, BarChart2,
 } from "lucide-react";
 import { getSubmissions, type Submission } from "@/lib/submissions";
+import { normalizeBranding } from "@/lib/branding";
 
 // ── Service metadata ──────────────────────────────────────────────────────
 const SVC: Record<string, { name: string; icon: typeof Home; color: string; bg: string }> = {
@@ -27,11 +28,15 @@ const SVC: Record<string, { name: string; icon: typeof Home; color: string; bg: 
 };
 
 // ── Intelligence engine — analyses submissions in real time ───────────────
-function useIntelligence(submissions: Submission[]) {
+// `nowMs` is passed in by the caller (taken from `lastRefresh`, which the
+// 30s polling loop updates) instead of calling Date.now() inside the memo.
+// A useMemo must be pure — reading the wall clock made this value stale, so
+// the "last 24h / 7 days" windows never advanced between refreshes.
+function useIntelligence(submissions: Submission[], nowMs: number) {
   return useMemo(() => {
     if (!submissions.length) return null;
 
-    const now = Date.now();
+    const now = nowMs;
     const today = submissions.filter(s => now - new Date(s.createdAt).getTime() < 86_400_000);
     const week  = submissions.filter(s => now - new Date(s.createdAt).getTime() < 7 * 86_400_000);
     const pending = submissions.filter(s => s.status === "pending");
@@ -55,15 +60,15 @@ function useIntelligence(submissions: Submission[]) {
     const uniqCustomers = new Set(submissions.map(s => s.customer?.email).filter(Boolean)).size;
 
     return { today: today.length, week: week.length, pending: pending.length, orders: orders.length, bookings: bookings.length, revenue, weekRevenue, uniqCustomers, topService, insights, svcCount };
-  }, [submissions]);
+  }, [submissions, nowMs]);
 }
 
 // ── Brand logo — loads from branding API, same logic as Navigation ────────
 function BrandLogo() {
   const [b, setB] = useState<{ logo?: string; logoMark?: string; brandName?: string; brandColor?: string } | null>(null);
   useEffect(() => {
-    try { const c = localStorage.getItem("ff_branding"); if (c) setB(JSON.parse(c)); } catch { /* ignore */ }
-    fetch("/api/admin/branding").then(r => r.json()).then(d => { if (d.ok && d.data) setB(d.data); }).catch(() => {});
+    try { const c = localStorage.getItem("ff_branding"); if (c) setB(normalizeBranding(JSON.parse(c))); } catch { /* ignore */ }
+    fetch("/api/admin/branding").then(r => r.json()).then(d => { if (d.ok && d.data) setB(normalizeBranding(d.data)); }).catch(() => {});
   }, []);
   if (b?.logo) return <img src={b.logo} alt={b.brandName || "Founders & Footsteps"} className="h-12 object-contain mx-auto" />;
   if (b?.logoMark) return <img src={b.logoMark} alt="" className="w-14 h-14 rounded-xl object-cover mx-auto" />;
@@ -193,7 +198,7 @@ function Dashboard({ user }: { user: { firstName: string; lastName: string; emai
 
   useEffect(() => { load(); const id = setInterval(load, 30000); return () => clearInterval(id); }, [load]);
 
-  const intel = useIntelligence(submissions);
+  const intel = useIntelligence(submissions, lastRefresh.getTime());
   const recent = [...submissions].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
 
   // Service performance from real data

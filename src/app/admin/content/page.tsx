@@ -380,18 +380,6 @@ function AdminContentInner() {
     })();
   }, []);
 
-  /* Auto-open a page when navigated from /admin/services?slug=... */
-  useEffect(() => {
-    if (autoSlug && !autoOpened) {
-      const match = pages.find((p) => p.slug === autoSlug);
-      if (match) {
-        setAutoOpened(true);
-        openEditor(match);
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoSlug, autoOpened]);
-
   const flash = (m: string) => {
     setToast(m);
     setTimeout(() => setToast(""), 2500);
@@ -416,6 +404,19 @@ function AdminContentInner() {
     // Use default
     setForm(JSON.parse(JSON.stringify(page.defaultData)));
   };
+
+  /* Auto-open a page when navigated from /admin/services?slug=...
+     Placed after `openEditor` is declared — the original position referenced
+     the `const` before it existed (temporal dead zone). */
+  useEffect(() => {
+    if (autoSlug && !autoOpened) {
+      const match = pages.find((p) => p.slug === autoSlug);
+      if (match) {
+        setAutoOpened(true);
+        openEditor(match);
+      }
+    }
+  }, [autoSlug, autoOpened]);
 
   const save = async () => {
     if (!activePage || !form) return;

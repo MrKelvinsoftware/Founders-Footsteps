@@ -37,11 +37,8 @@ function TrackContent() {
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
 
-  useEffect(() => {
-    if (params.get("tracking")) search(params.get("tracking")!);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
+  // Declared before the effect that calls it (a `const` arrow function is not
+  // hoisted, so referencing it above relied on the effect running later).
   const search = async (override?: string) => {
     const q = (override || trackingInput).trim().toUpperCase();
     if (!q) return;
@@ -57,6 +54,11 @@ function TrackContent() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (params.get("tracking")) search(params.get("tracking")!);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const typeIcon = shipment?.type === "sea" ? <Ship className="w-5 h-5" /> 
     : shipment?.type === "air" ? <Plane className="w-5 h-5" />

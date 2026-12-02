@@ -66,10 +66,8 @@ export default function AdminInboxPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchBroadcasts();
-  }, []);
-
+  // Declared before the effect that calls it — a `const` arrow function is in
+  // the temporal dead zone until this line, so referencing it above was fragile.
   const fetchBroadcasts = async () => {
     try {
       const res = await adminFetch("/api/admin/inbox");
@@ -83,6 +81,10 @@ export default function AdminInboxPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchBroadcasts();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
