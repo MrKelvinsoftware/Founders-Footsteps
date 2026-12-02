@@ -143,7 +143,7 @@ export default function AdminDestinationsPage() {
   if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-slate-300 border-t-blue-500 rounded-full animate-spin"/></div>;
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-screen bg-[#eaeef5]">
       <header className="bg-white border-b sticky top-0 z-40">
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-4">

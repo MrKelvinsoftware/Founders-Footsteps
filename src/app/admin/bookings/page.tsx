@@ -46,6 +46,20 @@ const typeMeta: Record<SubmissionType, { label: string; icon: React.ComponentTyp
   "graphic-design": { label: "Graphic Design", icon: Palette, color: "#f97316", accent: "bg-orange-50 text-orange-700" },
 };
 
+/**
+ * Every type this page can filter by.
+ *
+ * The sidebar deep-links here with `?type=` (e.g. "Vehicle Inquiries" →
+ * /admin/bookings?type=car-rental). That parameter used to be ignored — the
+ * filter stayed on "all" — so construction bookings appeared inside the
+ * Vehicle Inquiries view. It is now read on mount and validated against this
+ * list so an unknown value can never silently show everything.
+ */
+const FILTER_TYPES = [
+  "all", "construction", "event", "salon", "travel",
+  "logistics", "tech-repair", "car-rental", "graphic-design",
+] as const;
+
 export default function AdminBookingsPage() {
   const [bookings, setBookings] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +74,15 @@ export default function AdminBookingsPage() {
     setBookings(all.filter((s) => s.type !== "marketplace"));
     setLoading(false);
   };
+
+  // Apply the deep-linked type filter from the sidebar.
+  // Read in an effect (not useSearchParams) so no Suspense boundary is needed.
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("type");
+    if (t && (FILTER_TYPES as readonly string[]).includes(t)) {
+      setFilterType(t as "all" | SubmissionType);
+    }
+  }, []);
 
   useEffect(() => {
     load();
@@ -93,7 +116,7 @@ export default function AdminBookingsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#eaeef5]">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -113,7 +136,7 @@ export default function AdminBookingsPage() {
       <main className="p-6 lg:p-8">
         {/* Type filter */}
         <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-6">
-          {(["all", "construction", "event", "salon", "travel", "logistics", "tech-repair", "car-rental"] as const).map((t) => {
+          {FILTER_TYPES.map((t) => {
             const meta = t === "all" ? null : typeMeta[t];
             const Icon = meta?.icon;
             const active = filterType === t;

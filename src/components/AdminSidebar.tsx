@@ -101,6 +101,18 @@ export default function AdminSidebar() {
   const router = useRouter();
   const { logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
+
+  // Publish the live sidebar width so the page content can reserve exactly
+  // that much room. Content previously used a hard-coded lg:ml-64 (256px)
+  // while the expanded sidebar is w-72 (288px) — a 32px overlap that clipped
+  // the left edge of every admin page.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--ff-admin-sidebar", collapsed ? "80px" : "288px");
+    return () => {
+      root.style.removeProperty("--ff-admin-sidebar");
+    };
+  }, [collapsed]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [openSubMenus, setOpenSubMenus] = useState<Record<string, boolean>>({});

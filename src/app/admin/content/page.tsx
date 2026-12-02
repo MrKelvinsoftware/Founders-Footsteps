@@ -472,7 +472,7 @@ function AdminContentInner() {
   /* ─── Page list view ─── */
   if (!activePage || !form) {
     return (
-      <div className="min-h-screen bg-[#fafaf7]">
+      <div className="min-h-screen bg-[#eaeef5]">
         <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
           <div className="flex items-center gap-3 px-6 py-4">
             <Link
@@ -544,7 +544,7 @@ function AdminContentInner() {
   /* ─── Editor view ─── */
   const Icon = activePage.icon;
   return (
-    <div className="min-h-screen bg-[#fafaf7]">
+    <div className="min-h-screen bg-[#eaeef5]">
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">

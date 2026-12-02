@@ -213,16 +213,17 @@
 /* Hero: drifting light orbs. GPU-only transforms; hidden on small screens
    because large blurred layers are expensive on mobile GPUs. */
 .ff-orb {
-  position: absolute; border-radius: 9999px; filter: blur(70px);
-  opacity: 0.38; pointer-events: none; will-change: transform;
+  position: absolute; border-radius: 9999px; filter: blur(80px);
+  /* Kept low so the light frames the headline instead of washing over it. */
+  opacity: 0.24; pointer-events: none; will-change: transform;
 }
 .ff-orb-a {
-  width: 520px; height: 520px; left: -140px; top: 6%;
+  width: 460px; height: 460px; left: -220px; top: -90px;
   background: radial-gradient(circle, rgba(245, 185, 66, 0.6), transparent 65%);
   animation: ff-float-a 16s ease-in-out infinite;
 }
 .ff-orb-b {
-  width: 460px; height: 460px; right: -120px; bottom: 2%;
+  width: 420px; height: 420px; right: -220px; bottom: -70px;
   background: radial-gradient(circle, rgba(59, 130, 246, 0.55), transparent 65%);
   animation: ff-float-b 19s ease-in-out infinite;
 }

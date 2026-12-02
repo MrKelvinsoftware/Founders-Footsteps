@@ -142,22 +142,24 @@ const SPAN: Record<Size, string> = {
   banner: "md:col-span-2 lg:col-span-12",
 };
 const HEIGHT: Record<Size, string> = {
-  wide: "min-h-[400px] lg:min-h-[430px]",
-  std: "min-h-[400px] lg:min-h-[430px]",
-  banner: "min-h-[320px]",
+  wide: "min-h-[340px] lg:min-h-[380px]",
+  std: "min-h-[340px] lg:min-h-[380px]",
+  banner: "min-h-[300px]",
 };
 
 /**
- * "Every service under one roof" — photo tiles.
+ * "Every service under one roof" — photographic tiles.
  *
- * Each tile is a full-bleed photograph with a dark gradient (for legible text)
- * and a tint in the service's own brand colour. Interactions, all disabled for
- * touch input and under prefers-reduced-motion:
- *   • slow Ken-Burns zoom on the photo
- *   • cursor-following spotlight
- *   • gentle 3D tilt toward the pointer
- * The feature chips slide open on hover/focus on desktop and are always
- * visible on touch devices, where there is no hover.
+ * Design rules (these came out of a real overlap/legibility complaint):
+ *  • All copy sits in normal document flow at the bottom of the card. Nothing
+ *    is absolutely positioned, so text can never collide with the number, the
+ *    icon or the next card — the card simply grows if the copy is long.
+ *  • One gradient only (transparent → near-black, bottom-up). An earlier
+ *    version layered a `mix-blend-multiply` brand tint over the photo, which
+ *    crushed the image and made the two layers fight each other.
+ *  • Feature chips are always visible and never animate their height, so
+ *    nothing shifts or overlaps mid-hover.
+ *  • Reduced motion and touch input disable the zoom/tilt entirely.
  */
 export default function ServiceGrid({ services = SERVICES }: Props) {
   return (
@@ -180,10 +182,9 @@ export default function ServiceGrid({ services = SERVICES }: Props) {
 function Tile({ s, index }: { s: ServiceCard; index: number }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const href = s.external ? "/marketplace" : `/services/${s.slug}`;
-  const banner = s.size === "banner";
 
   const onMove = (e: PointerEvent<HTMLAnchorElement>) => {
-    // Mouse only — touch/pen should never trigger tilt — and respect the OS motion setting.
+    // Mouse only — touch/pen never tilts — and respect the OS motion setting.
     if (e.pointerType !== "mouse" || prefersReducedMotion()) return;
     const el = ref.current;
     if (!el) return;
@@ -192,8 +193,8 @@ function Tile({ s, index }: { s: ServiceCard; index: number }) {
     const py = (e.clientY - r.top) / r.height;
     el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
     el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
-    el.style.setProperty("--ry", `${((px - 0.5) * 6).toFixed(2)}deg`);
-    el.style.setProperty("--rx", `${(-(py - 0.5) * 6).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${((px - 0.5) * 4).toFixed(2)}deg`);
+    el.style.setProperty("--rx", `${(-(py - 0.5) * 4).toFixed(2)}deg`);
   };
 
   const onLeave = () => {
@@ -209,15 +210,15 @@ function Tile({ s, index }: { s: ServiceCard; index: number }) {
       href={href}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className={`group relative isolate flex h-full flex-col justify-between overflow-hidden rounded-3xl text-white
-        ring-1 ring-white/10 ${HEIGHT[s.size]}
-        shadow-[0_14px_34px_-16px_rgba(15,23,42,0.55)]
+      className={`group relative isolate flex h-full flex-col justify-end overflow-hidden rounded-3xl
+        ring-1 ring-black/5 ${HEIGHT[s.size]}
+        shadow-[0_16px_40px_-22px_rgba(15,23,42,0.55)]
         transition-[transform,box-shadow] duration-300 ease-out will-change-transform
-        [transform:perspective(1100px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))]
-        hover:shadow-[0_34px_70px_-24px_rgba(15,23,42,0.7)]
-        focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400`}
+        [transform:perspective(1200px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))]
+        hover:shadow-[0_36px_70px_-28px_rgba(15,23,42,0.75)]
+        focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-500`}
     >
-      {/* Photograph — decorative, so empty alt. Lazy: tiles are below the fold. */}
+      {/* Photograph — decorative, hence empty alt. Below the fold → lazy. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={s.image}
@@ -225,76 +226,69 @@ function Tile({ s, index }: { s: ServiceCard; index: number }) {
         loading="lazy"
         decoding="async"
         draggable={false}
-        className="absolute inset-0 -z-30 h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-[1.09]"
+        className="absolute inset-0 -z-30 h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.06]"
       />
 
-      {/* Legibility gradient */}
-      <div className="absolute inset-0 -z-20 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-slate-950/15" />
-      {/* Brand-colour tint, strongest top-left */}
+      {/* Single legibility gradient.
+          Steep and bottom-weighted: the copy band (lowest ~30%) is nearly
+          opaque so text always reads, while the top of the card stays clear so
+          the photograph is not buried under a flat wash. */}
       <div
-        className="absolute inset-0 -z-20 opacity-90 mix-blend-multiply transition-opacity duration-500 group-hover:opacity-100"
-        style={{ background: `linear-gradient(155deg, ${s.color}cc 0%, ${s.color}22 55%, transparent 80%)` }}
+        aria-hidden="true"
+        className="absolute inset-0 -z-20 bg-[linear-gradient(to_top,rgba(2,6,23,0.96)_0%,rgba(2,6,23,0.86)_26%,rgba(2,6,23,0.44)_52%,rgba(2,6,23,0.05)_88%)]"
       />
-      {/* Cursor spotlight */}
+
+      {/* Cursor spotlight (decorative only) */}
       <div
+        aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         style={{
           background:
-            "radial-gradient(420px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,0.20), transparent 45%)",
+            "radial-gradient(420px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,0.16), transparent 45%)",
         }}
       />
-      {/* Accent line that draws across the top on hover */}
+
+      {/* Brand accent rule along the bottom edge */}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 transition-transform duration-700 ease-out group-hover:scale-x-100"
+        className="absolute inset-x-0 bottom-0 z-10 h-[3px] origin-left scale-x-0 transition-transform duration-500 ease-out group-hover:scale-x-100"
         style={{ background: `linear-gradient(90deg, ${s.color}, #fbbf24)` }}
       />
 
-      {/* Top row */}
-      <div className="relative flex items-start justify-between p-6 md:p-7">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur-md transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
-          <s.icon className="h-6 w-6" strokeWidth={2} />
-        </span>
-        <span className="font-display text-5xl font-black leading-none tabular-nums text-white/25 transition-all duration-500 group-hover:-translate-y-1 group-hover:text-amber-300 md:text-6xl">
-          {String(index + 1).padStart(2, "0")}
-        </span>
-      </div>
+      {/* ── Copy: normal flow, bottom-anchored, never absolutely positioned ── */}
+      <div className="relative z-10 p-6 md:p-7">
+        <div className="mb-3.5 flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/30 backdrop-blur-sm transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
+            <s.icon className="h-5 w-5 text-white" strokeWidth={2.1} />
+          </span>
+          <span className="font-display text-xs font-black uppercase tracking-[0.28em] text-amber-300">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+        </div>
 
-      {/* Bottom content */}
-      <div className="relative p-6 pt-0 md:p-7 md:pt-0">
         <h3
-          className={`font-display font-black leading-[1.1] tracking-tight drop-shadow-sm ${
-            s.size === "std" ? "text-2xl" : "text-2xl md:text-4xl"
+          className={`font-display font-black leading-[1.15] tracking-tight text-white [text-wrap:balance] ${
+            s.size === "std" ? "text-xl sm:text-2xl" : "text-2xl md:text-3xl"
           }`}
         >
           {s.name}
         </h3>
-        <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/80 md:text-[15px]">{s.description}</p>
 
-        {/* Feature chips — slide open on hover/focus (desktop); always shown on touch & banner */}
-        <div
-          className={`grid transition-[grid-template-rows,opacity] duration-500 ease-out ${
-            banner
-              ? "grid-rows-[1fr] opacity-100"
-              : "grid-rows-[1fr] opacity-100 lg:grid-rows-[0fr] lg:opacity-0 lg:group-hover:grid-rows-[1fr] lg:group-hover:opacity-100 lg:group-focus-visible:grid-rows-[1fr] lg:group-focus-visible:opacity-100 [@media(hover:none)]:lg:grid-rows-[1fr] [@media(hover:none)]:lg:opacity-100"
-          }`}
-        >
-          <div className="overflow-hidden">
-            <ul className="flex flex-wrap gap-2 pt-4">
-              {s.features.map((f) => (
-                <li
-                  key={f}
-                  className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium ring-1 ring-white/20 backdrop-blur-sm"
-                >
-                  {f}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">{s.description}</p>
 
-        <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-amber-300 transition-all duration-300 group-hover:gap-3.5">
-          {banner ? "Shop the marketplace" : "Explore service"}
+        <ul className="mt-4 flex flex-wrap gap-1.5">
+          {s.features.map((f) => (
+            <li
+              key={f}
+              className="rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white/90 ring-1 ring-white/15"
+            >
+              {f}
+            </li>
+          ))}
+        </ul>
+
+        <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-amber-300 transition-all duration-300 group-hover:gap-3">
+          {s.external ? "Shop the marketplace" : "Explore service"}
           <ArrowRight className="h-4 w-4" />
         </span>
       </div>

@@ -41,9 +41,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     // Authenticated admin on the login page → show full dashboard layout
     if (user && isAdmin) {
       return (
-        <div className="min-h-screen bg-slate-50 flex">
+        <div className="min-h-screen bg-[#eaeef5] flex">
           <AdminSidebar />
-          <div className="flex-1 min-w-0 lg:ml-64">{children}</div>
+          <div className="flex-1 min-w-0 lg:ml-[var(--ff-admin-sidebar,288px)]">{children}</div>
         </div>
       );
     }
@@ -63,9 +63,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   // ── Authenticated admin sub-page ───────────────────────────────
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-[#eaeef5] flex">
       <AdminSidebar />
-      <div className="flex-1 min-w-0 lg:ml-64">{children}</div>
+      <div className="flex-1 min-w-0 lg:ml-[var(--ff-admin-sidebar,288px)]">{children}</div>
     </div>
   );
 }

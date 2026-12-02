@@ -115,7 +115,7 @@ export default function ReceiptDetailPage({ params }: { params: Promise<{ id: st
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fafaf7] flex items-center justify-center">
+      <div className="min-h-screen bg-[#eaeef5] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin" />
       </div>
     );
@@ -123,7 +123,7 @@ export default function ReceiptDetailPage({ params }: { params: Promise<{ id: st
 
   if (!receipt) {
     return (
-      <div className="min-h-screen bg-[#fafaf7] flex items-center justify-center">
+      <div className="min-h-screen bg-[#eaeef5] flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-xl font-semibold text-slate-900">Receipt not found</h2>
           <Link href="/admin/pos" className="text-emerald-600 hover:underline mt-2 inline-block">
@@ -142,7 +142,7 @@ export default function ReceiptDetailPage({ params }: { params: Promise<{ id: st
   const total = parseFloat(receipt.total);
 
   return (
-    <div className="min-h-screen bg-[#fafaf7]">
+    <div className="min-h-screen bg-[#eaeef5]">
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
