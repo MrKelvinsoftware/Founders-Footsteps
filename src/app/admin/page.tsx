@@ -58,6 +58,22 @@ function useIntelligence(submissions: Submission[]) {
   }, [submissions]);
 }
 
+// ── Brand logo — loads from branding API, same logic as Navigation ────────
+function BrandLogo() {
+  const [b, setB] = useState<{ logo?: string; logoMark?: string; brandName?: string; brandColor?: string } | null>(null);
+  useEffect(() => {
+    try { const c = localStorage.getItem("ff_branding"); if (c) setB(JSON.parse(c)); } catch { /* ignore */ }
+    fetch("/api/admin/branding").then(r => r.json()).then(d => { if (d.ok && d.data) setB(d.data); }).catch(() => {});
+  }, []);
+  if (b?.logo) return <img src={b.logo} alt={b.brandName || "Founders & Footsteps"} className="h-12 object-contain mx-auto" />;
+  if (b?.logoMark) return <img src={b.logoMark} alt="" className="w-14 h-14 rounded-xl object-cover mx-auto" />;
+  return (
+    <div className="w-14 h-14 rounded-xl flex items-center justify-center mx-auto font-bold text-2xl text-white" style={{ backgroundColor: b?.brandColor || "#2563eb" }}>
+      {(b?.brandName || "F").charAt(0).toUpperCase()}
+    </div>
+  );
+}
+
 // ── Login portal ──────────────────────────────────────────────────────────
 function LoginPortal() {
   const { login, logout } = useAuth();
@@ -88,12 +104,10 @@ function LoginPortal() {
       <div className="absolute inset-0 opacity-[0.03]" style={{backgroundImage:"linear-gradient(rgba(255,255,255,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.3) 1px,transparent 1px)",backgroundSize:"40px 40px"}} />
 
       <div className="relative w-full max-w-md">
-        {/* Logo */}
+        {/* Logo — loads from branding API */}
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-xl bg-blue-600 flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <span className="text-white font-bold text-2xl">F</span>
-            </div>
-          <h1 className="text-white text-2xl font-bold">Control Room</h1>
+          <BrandLogo />
+          <h1 className="text-white text-2xl font-bold mt-4">Control Room</h1>
           <p className="text-slate-500 text-sm mt-1">Founders &amp; Footsteps</p>
         </div>
 

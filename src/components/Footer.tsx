@@ -77,15 +77,23 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12">
           <div className="lg:col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-6">
-              {b.logoMark ? (
-                <img src={b.logoMark} alt="" className="w-10 h-10 rounded-xl object-cover" />
+              {b.logo ? (
+                <img src={b.logo} alt={b.brandName || "Founders & Footsteps"} className="h-9 max-w-[180px] object-contain" />
               ) : (
-                <div className="w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold text-lg" style={{ backgroundColor: b.brandColor || "#2563eb" }}>{(b.brandName || "F").charAt(0)}</div>
+                <>
+                  {b.logoMark ? (
+                    <img src={b.logoMark} alt="" className="w-9 h-9 rounded-lg object-cover flex-shrink-0" />
+                  ) : (
+                    <div className="w-9 h-9 rounded-lg text-white flex items-center justify-center font-bold text-base flex-shrink-0" style={{ backgroundColor: b.brandColor || "#2563eb" }}>
+                      {(b.brandName || "F").charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div>
+                    <h2 className="text-base font-bold text-white leading-none">{b.brandName || "Founders & Footsteps"}</h2>
+                    {b.tagline && <p className="text-xs text-white/60 mt-0.5">{b.tagline}</p>}
+                  </div>
+                </>
               )}
-              <div>
-                <h2 className="text-lg font-bold">{b.brandName || "Founders & Footsteps"}</h2>
-                <p className="text-xs text-white/60">{b.tagline || "Apex Lifestyle Syndicate"}</p>
-              </div>
             </Link>
             <p className="text-white/60 text-sm mb-6 max-w-sm leading-relaxed">
               The ultimate all-in-one destination. Construction, travel, events, marketplace, logistics, salon, tech — one trusted brand handles it all.

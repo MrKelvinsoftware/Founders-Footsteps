@@ -110,33 +110,40 @@ export default function Navigation() {
           <div className="flex items-center justify-between h-16">
             <Link href="/" className="flex items-center gap-2 flex-shrink-0">
               {branding.logo ? (
-                /* Full logo image only — no duplicate mark beside it */
+                /* Full logo uploaded → show it alone, no duplicate */
                 <img
                   src={branding.logo}
                   alt={branding.brandName || "Founders & Footsteps"}
-                  className={`h-9 object-contain ${isScrolled ? "" : "brightness-0 invert"}`}
+                  className={`h-9 max-w-[180px] object-contain ${isScrolled ? "" : "brightness-0 invert"}`}
                 />
               ) : (
                 <>
-                  {/* Logo mark (icon) */}
+                  {/* Logo mark icon */}
                   {branding.logoMark ? (
-                    <img src={branding.logoMark} alt="Logo" className="w-9 h-9 rounded-lg object-cover flex-shrink-0" />
+                    <img
+                      src={branding.logoMark}
+                      alt={branding.brandName || "Founders & Footsteps"}
+                      className="w-9 h-9 rounded-lg object-cover flex-shrink-0"
+                    />
                   ) : (
+                    /* No logo at all — show brand initial in a coloured square */
                     <div
-                      className="w-9 h-9 rounded-lg text-white flex items-center justify-center font-bold text-base flex-shrink-0"
+                      className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-base text-white flex-shrink-0"
                       style={{ backgroundColor: branding.brandColor || "#2563eb" }}
                     >
-                      {(branding.brandName || "F").charAt(0)}
+                      {(branding.brandName || "F&F").charAt(0).toUpperCase()}
                     </div>
                   )}
-                  {/* Brand name text */}
-                  <div className="hidden sm:block">
-                    <h1 className={`text-base font-bold leading-none ${isScrolled ? "text-slate-900" : "text-white"}`}>
+                  {/* Brand name text beside the icon */}
+                  <div className="hidden sm:block min-w-0">
+                    <p className={`text-sm font-bold leading-none truncate ${isScrolled ? "text-slate-900" : "text-white"}`}>
                       {branding.brandName || "Founders & Footsteps"}
-                    </h1>
-                    <p className={`text-[10px] uppercase tracking-widest mt-0.5 ${isScrolled ? "text-slate-500" : "text-white/70"}`}>
-                      {branding.tagline || "Apex Lifestyle Syndicate"}
                     </p>
+                    {branding.tagline && (
+                      <p className={`text-[10px] uppercase tracking-widest mt-0.5 truncate ${isScrolled ? "text-slate-500" : "text-white/70"}`}>
+                        {branding.tagline}
+                      </p>
+                    )}
                   </div>
                 </>
               )}
@@ -232,7 +239,18 @@ export default function Navigation() {
           <div className="absolute inset-0 bg-black/40" onClick={closeMobile} />
           <div className="absolute top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-xl overflow-y-auto animate-slide-up">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-              <span className="font-bold text-slate-900">F&F</span>
+              <div className="flex items-center gap-2.5">
+                {branding.logoMark ? (
+                  <img src={branding.logoMark} alt={branding.brandName || "Logo"} className="w-8 h-8 rounded-lg object-cover" />
+                ) : (
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm text-white" style={{ backgroundColor: branding.brandColor || "#2563eb" }}>
+                    {(branding.brandName || "F").charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <span className="font-semibold text-slate-900 text-sm truncate max-w-[160px]">
+                  {branding.brandName || "Founders & Footsteps"}
+                </span>
+              </div>
               <button onClick={closeMobile} className="p-2 hover:bg-slate-100 rounded-lg"><X className="w-5 h-5 text-slate-600" /></button>
             </div>
             <nav className="p-4 space-y-1">

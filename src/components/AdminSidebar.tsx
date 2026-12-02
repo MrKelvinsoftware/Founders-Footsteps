@@ -103,6 +103,19 @@ export default function AdminSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [openSubMenus, setOpenSubMenus] = useState<Record<string, boolean>>({});
+  const [branding, setBranding] = useState<{ logo?: string; logoMark?: string; brandName?: string; brandColor?: string } | null>(null);
+
+  useEffect(() => {
+    // Load branding for logo display — try localStorage first, then server
+    try {
+      const cached = localStorage.getItem("ff_branding");
+      if (cached) setBranding(JSON.parse(cached));
+    } catch { /* ignore */ }
+    fetch("/api/admin/branding")
+      .then((r) => r.json())
+      .then((d) => { if (d.ok && d.data) { setBranding(d.data); localStorage.setItem("ff_branding", JSON.stringify(d.data)); } })
+      .catch(() => {});
+  }, []);
 
   const handleLogout = useCallback(async () => {
     await logout();
@@ -129,16 +142,32 @@ export default function AdminSidebar() {
 
   const sidebarContent = (
     <div className="flex flex-col h-full">
-      {/* Logo */}
+      {/* Logo — mirrors the same logic as Navigation */}
       <div className="p-4 flex items-center gap-3 border-b border-slate-100 flex-shrink-0">
-        <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
-          F
-        </div>
-        {!collapsed && (
-          <div className="min-w-0">
-            <p className="font-bold text-base leading-none truncate text-slate-900">Founders</p>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-slate-400 mt-0.5">Control Room</p>
-          </div>
+        {branding?.logo ? (
+          <img src={branding.logo} alt={branding.brandName || "F&F"} className="h-8 max-w-[120px] object-contain flex-shrink-0" />
+        ) : branding?.logoMark ? (
+          <>
+            <img src={branding.logoMark} alt="" className="w-9 h-9 rounded-lg object-cover flex-shrink-0" />
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="font-bold text-sm leading-none truncate text-slate-900">{branding.brandName || "Founders & Footsteps"}</p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-slate-400 mt-0.5">Control Room</p>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-base text-white flex-shrink-0" style={{ backgroundColor: branding?.brandColor || "#2563eb" }}>
+              {(branding?.brandName || "F").charAt(0).toUpperCase()}
+            </div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="font-bold text-sm leading-none truncate text-slate-900">{branding?.brandName || "Founders & Footsteps"}</p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-slate-400 mt-0.5">Control Room</p>
+              </div>
+            )}
+          </>
         )}
       </div>
 
