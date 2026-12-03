@@ -144,17 +144,15 @@ export default function AdminBookingsPage() {
               <button
                 key={t}
                 onClick={() => setFilterType(t)}
-                className={`p-4 rounded-xl border text-left transition ${active ? "bg-slate-900 text-white border-slate-900" : "bg-white border-slate-200 hover:border-slate-300"}`}
+                className={`p-3 rounded-xl border text-center transition-all min-w-0 ${active ? "bg-[#3B241A] text-[#F5EBDD] border-[#3B241A] shadow-md" : "bg-white border-slate-200 hover:border-[#A8794E] hover:shadow-sm"}`}
               >
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-center gap-1.5 mb-1">
                   {Icon ? (
-                    <span className={active ? "text-white" : ""} style={!active && meta ? { color: meta.color } : undefined}>
-                      <Icon className="w-5 h-5" />
-                    </span>
-                  ) : <Calendar className={`w-5 h-5 ${active ? "text-white" : "text-slate-600"}`} />}
-                  <span className={`text-2xl font-display ${active ? "text-white" : "text-slate-900"}`}>{t === "all" ? counts.all : counts[t as keyof typeof counts]}</span>
+                    <span style={!active && meta ? { color: meta.color } : undefined}><Icon className="w-4 h-4 shrink-0" /></span>
+                  ) : <Calendar className="w-4 h-4 shrink-0" />}
+                  <span className={`text-xl font-black tabular-nums leading-none ${active ? "" : "text-slate-900"}`}>{t === "all" ? counts.all : counts[t as keyof typeof counts]}</span>
                 </div>
-                <p className={`text-sm font-semibold ${active ? "text-white" : "text-slate-900"}`}>{t === "all" ? "All bookings" : meta?.label}</p>
+                <p className={`text-[11px] font-semibold leading-tight truncate ${active ? "" : "text-slate-600"}`}>{t === "all" ? "All" : meta?.label}</p>
               </button>
             );
           })}
@@ -194,27 +192,38 @@ export default function AdminBookingsPage() {
                   onClick={() => setSelected(b)}
                   className="text-left bg-white rounded-2xl border border-slate-200/70 p-5 hover:shadow-lg hover:-translate-y-0.5 transition-all group"
                 >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${meta.color}18`, color: meta.color }}>
-                        <Icon className="w-5 h-5" />
+                  {/* Header: type badge + booking ID */}
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center" style={{ background: `${meta.color}18`, color: meta.color }}>
+                        <Icon className="w-4 h-4" />
                       </div>
-                      <div>
-                        <p className={`text-[10px] uppercase tracking-widest font-semibold ${meta.accent.split(" ")[1]}`}>{meta.label}</p>
-                        <p className="font-display text-lg text-slate-900">{b.summary || b.customer?.firstName}</p>
+                      <div className="min-w-0">
+                        <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: meta.color }}>{meta.label}</p>
+                        <p className="text-xs font-mono text-slate-500 truncate">#{b.id.slice(0, 10)}</p>
                       </div>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-1 transition" />
+                    <ChevronRight className="w-4 h-4 text-slate-300 shrink-0 group-hover:text-slate-600 transition" />
                   </div>
-                  <div className="grid grid-cols-2 gap-3 text-sm mb-4">
-                    <div><p className="text-[10px] uppercase tracking-widest text-slate-500">Customer</p><p className="font-semibold text-slate-900">{b.customer?.firstName} {b.customer?.lastName}</p></div>
-                    <div><p className="text-[10px] uppercase tracking-widest text-slate-500">Placed</p><p className="text-slate-700">{new Date(b.createdAt).toLocaleDateString()}</p></div>
+
+                  {/* Summary — truncated so it never bleeds into the customer block */}
+                  <p className="text-sm font-semibold text-slate-900 line-clamp-2 mb-3 leading-snug">{b.summary || "Service request"}</p>
+
+                  {/* Customer + date on separate rows, never overlapping */}
+                  <div className="space-y-1.5 text-xs text-slate-600 mb-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-slate-900 truncate mr-2">{b.customer?.firstName} {b.customer?.lastName}</span>
+                      <span className="shrink-0 text-slate-500">{new Date(b.createdAt).toLocaleDateString()}</span>
+                    </div>
+                    {b.customer?.phone && <p className="text-slate-500 truncate">{b.customer.phone}</p>}
                   </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${statusStyle[b.status]}`}>
+
+                  {/* Status + total on a ruled footer */}
+                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
+                    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusStyle[b.status]}`}>
                       {statusIcon[b.status]} {b.status}
                     </span>
-                    {b.total ? <span className="font-display text-lg text-slate-900">GH₵{b.total.toLocaleString()}</span> : <span className="text-xs text-slate-500">Estimate pending</span>}
+                    {b.total ? <span className="font-display text-base text-slate-900">GH₵{b.total.toLocaleString()}</span> : <span className="text-[11px] text-slate-400">Estimate pending</span>}
                   </div>
                 </button>
               );
@@ -225,77 +234,99 @@ export default function AdminBookingsPage() {
 
       {selected && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setSelected(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${typeMeta[selected.type].color}18`, color: typeMeta[selected.type].color }}>
-                  {(() => { const I = typeMeta[selected.type].icon; return <I className="w-5 h-5" />; })()}
-                </div>
-                <div>
-                  <p className={`text-[10px] uppercase tracking-widest font-semibold ${typeMeta[selected.type].accent.split(" ")[1]}`}>{typeMeta[selected.type].label}</p>
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl print:max-h-none print:shadow-none print:rounded-none" onClick={(e) => e.stopPropagation()}>
+            {/* ── Print-friendly header ──────────────────────────────────── */}
+            <div className="p-6 border-b border-slate-100">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center print:border print:border-slate-300" style={{ background: `${typeMeta[selected.type].color}18`, color: typeMeta[selected.type].color }}>
+                    {(() => { const I = typeMeta[selected.type].icon; return <I className="w-5 h-5" />; })()}
+                  </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-widest text-slate-500">Booking ID</p>
-                    <p className="font-mono text-lg font-bold text-slate-900 select-all">#{selected.id.slice(0, 10)}</p>
+                    <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: typeMeta[selected.type].color }}>{typeMeta[selected.type].label}</p>
+                    <p className="text-[10px] uppercase tracking-widest text-slate-400 mt-0.5">Booking ID</p>
+                    <p className="font-mono text-lg font-bold text-slate-900 select-all leading-tight">#{selected.id.slice(0, 12)}</p>
                   </div>
                 </div>
+                <div className="flex items-center gap-2 print:hidden">
+                  <button onClick={() => window.print()} title="Print this booking" className="p-2 hover:bg-slate-100 rounded-lg text-slate-500"><svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" /></svg></button>
+                  <button onClick={() => setSelected(null)} className="p-2 hover:bg-slate-100 rounded-lg"><XCircle className="w-5 h-5 text-slate-400" /></button>
+                </div>
               </div>
-              <button onClick={() => setSelected(null)} className="p-2 hover:bg-slate-100 rounded-lg"><XCircle className="w-5 h-5 text-slate-500" /></button>
             </div>
-            <div className="p-6 space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <div><p className="text-slate-500 text-xs">Customer</p><p className="font-semibold">{selected.customer?.firstName} {selected.customer?.lastName}</p></div>
-                <div><p className="text-slate-500 text-xs">Phone</p><p className="font-semibold">{selected.customer?.phone}</p></div>
-                <div className="col-span-2"><p className="text-slate-500 text-xs">Email</p><p className="font-semibold">{selected.customer?.email}</p></div>
-                <div className="col-span-2"><p className="text-slate-500 text-xs">Received</p><p className="font-semibold">{new Date(selected.createdAt).toLocaleString()}</p></div>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-50 space-y-2 max-h-64 overflow-y-auto">
-                <p className="text-xs uppercase tracking-widest text-slate-500 mb-1">Request details</p>
-                {Object.entries(selected.payload).map(([k, v]) => {
-                  if (v === "" || v === null || v === undefined) return null;
-                  // Hide internal metadata and tracking fields — bookings are
-                  // identified by their booking ID, not a tracking number.
-                  if (k.startsWith("_") || ["trackingNumber","paymentRef","source","reference"].includes(k)) return null;
-                  const formatVal = (item: unknown): string => {
-                    if (item === null || item === undefined) return "";
-                    if (typeof item === "object") {
-                      const obj = item as Record<string, unknown>;
-                      if (obj.label) return `${obj.label}${obj.price ? ` (GH₵${obj.price})` : ""}`;
-                      if (obj.name) return `${obj.name}${obj.price ? ` (GH₵${obj.price})` : ""}`;
-                      return Object.entries(obj).map(([subK, subV]) => `${subK}: ${subV}`).join("; ");
-                    }
-                    return String(item);
-                  };
-                  const val = Array.isArray(v) ? v.map(formatVal).join(", ") : formatVal(v);
-                  if (!val) return null;
-                  return (
-                    <div key={k} className="flex justify-between gap-4 text-sm">
-                      <span className="text-slate-500 capitalize">{k.replace(/([A-Z])/g, " $1")}</span>
-                      <span className="text-slate-900 font-medium text-right">{val}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              {selected.total ? (
-                <div className="flex items-center justify-between p-4 rounded-xl bg-slate-900 text-white">
-                  <span>Estimated total</span>
-                  <span className="font-display text-2xl">GH₵{selected.total.toLocaleString()}</span>
-                </div>
-              ) : null}
+
+            {/* ── Customer info (clean grid, never overlapping) ────────── */}
+            <div className="px-6 pt-5 pb-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm border-b border-slate-100">
               <div>
-                <p className="text-xs uppercase tracking-widest text-slate-500 mb-2">Update status</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {/* Booking statuses only — shipping milestones belong to the
-                      shipment tracker, not to a service booking like catering. */}
-                  {(["pending", "reviewed", "accepted", "completed", "rejected"] as SubmissionStatus[]).map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => setStatus(selected.id, s)}
-                      className={`text-xs py-2 rounded-lg border capitalize transition-all ${selected.status === s ? statusStyle[s] : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"}`}
-                    >
-                      {s.replace(/_/g, " ")}
-                    </button>
-                  ))}
-                </div>
+                <p className="text-[10px] uppercase tracking-widest text-slate-400 mb-0.5">Customer</p>
+                <p className="font-semibold text-slate-900">{selected.customer?.firstName} {selected.customer?.lastName}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-slate-400 mb-0.5">Phone</p>
+                <p className="font-semibold text-slate-900">{selected.customer?.phone || "—"}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-slate-400 mb-0.5">Email</p>
+                <p className="font-semibold text-slate-900 break-all">{selected.customer?.email || "—"}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-slate-400 mb-0.5">Received</p>
+                <p className="font-semibold text-slate-900">{new Date(selected.createdAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+              </div>
+            </div>
+
+            {/* ── Request details (clean table, not a raw dump) ────────── */}
+            <div className="px-6 py-5">
+              <p className="text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-3">Request details</p>
+              <table className="w-full text-sm">
+                <tbody>
+                  {Object.entries(selected.payload).map(([k, v]) => {
+                    if (v === "" || v === null || v === undefined) return null;
+                    if (k.startsWith("_") || ["trackingNumber","paymentRef","source","reference"].includes(k)) return null;
+                    const formatVal = (item: unknown): string => {
+                      if (item === null || item === undefined) return "";
+                      if (typeof item === "object") {
+                        const obj = item as Record<string, unknown>;
+                        if (obj.label) return `${obj.label}${obj.price ? ` (GH₵${obj.price})` : ""}`;
+                        if (obj.name) return `${obj.name}${obj.price ? ` (GH₵${obj.price})` : ""}`;
+                        return Object.entries(obj).map(([subK, subV]) => `${subK}: ${subV}`).join("; ");
+                      }
+                      return String(item);
+                    };
+                    const val = Array.isArray(v) ? v.map(formatVal).join(", ") : formatVal(v);
+                    if (!val) return null;
+                    return (
+                      <tr key={k} className="border-b border-slate-50 last:border-0">
+                        <td className="py-2 pr-4 text-slate-500 capitalize align-top whitespace-nowrap">{k.replace(/([A-Z])/g, " $1").replace(/_/g, " ").trim()}</td>
+                        <td className="py-2 font-medium text-slate-900 text-right">{val}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* ── Total ───────────────────────────────────────────────── */}
+            {selected.total ? (
+              <div className="mx-6 mb-5 flex items-center justify-between p-4 rounded-xl bg-[#3B241A] text-[#F5EBDD]">
+                <span className="text-sm font-semibold">Estimated total</span>
+                <span className="font-display text-2xl font-black">GH₵{selected.total.toLocaleString()}</span>
+              </div>
+            ) : null}
+
+            {/* ── Status update (print-hidden) ────────────────────────── */}
+            <div className="px-6 pb-6 print:hidden">
+              <p className="text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-2">Update status</p>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {(["pending", "reviewed", "accepted", "completed", "rejected"] as SubmissionStatus[]).map((st) => (
+                  <button
+                    key={st}
+                    onClick={() => setStatus(selected.id, st)}
+                    className={`text-xs py-2 rounded-lg border capitalize transition-all ${selected.status === st ? statusStyle[st] + " ring-2 ring-offset-1 ring-slate-300" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"}`}
+                  >
+                    {st.replace(/_/g, " ")}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

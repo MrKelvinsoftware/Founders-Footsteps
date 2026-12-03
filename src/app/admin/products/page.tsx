@@ -317,17 +317,17 @@ export default function AdminProductsPage() {
                         onClick={(e) => { e.stopPropagation(); adjustStock(p, -1); }}
                         disabled={(p.inStock ?? 0) <= 0}
                         title="Remove 1 unit"
-                        className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold hover:bg-red-100 hover:text-red-600 transition disabled:opacity-30 flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg bg-slate-200 text-slate-700 text-base font-black hover:bg-red-100 hover:text-red-600 transition-colors disabled:opacity-30 flex items-center justify-center"
                       >−</button>
-                      <span className={`text-xs font-bold tabular-nums min-w-[24px] text-center ${
-                        (p.inStock ?? 0) <= 0 ? "text-red-600" : (p.inStock ?? 0) <= 3 ? "text-amber-600" : "text-slate-700"
+                      <span className={`text-sm font-black tabular-nums min-w-[32px] text-center ${
+                        (p.inStock ?? 0) <= 0 ? "text-red-600" : (p.inStock ?? 0) <= 3 ? "text-amber-600" : "text-slate-900"
                       }`}>
                         {p.inStock ?? 0}
                       </span>
                       <button
                         onClick={(e) => { e.stopPropagation(); adjustStock(p, 1); }}
                         title="Add 1 unit"
-                        className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold hover:bg-emerald-100 hover:text-emerald-600 transition flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg bg-slate-200 text-slate-700 text-base font-black hover:bg-emerald-100 hover:text-emerald-600 transition-colors flex items-center justify-center"
                       >+</button>
                     </div>
                   </div>
