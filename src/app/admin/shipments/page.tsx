@@ -5,10 +5,11 @@ import Link from "next/link";
 import {
   ArrowLeft, Plus, Search, Package, Ship, Plane, Truck, MapPin,
   RefreshCw, Eye, Trash2, X, Check, Clock, AlertCircle, CheckCircle,
-  Edit3, ExternalLink, Bell
+  Edit3, ExternalLink, Bell, Megaphone, Zap
 } from "lucide-react";
 import { adminFetch } from "@/lib/adminFetch";
 import type { Shipment, ShipmentStatus } from "@/app/api/shipments/route";
+import { timelineFor, progressIndex, STATUS_LABELS } from "@/lib/shipmentTypes";
 
 const STATUS_COLORS: Record<ShipmentStatus, string> = {
   order_placed: "bg-slate-100 text-slate-700",
@@ -52,6 +53,48 @@ const emptyForm = () => ({
   weight: "", estimatedDelivery: "", loadingDate: "",
 });
 
+/**
+ * One-click customer notices.
+ *
+ * Publishing writes the `logistics-info` CMS document, which the public
+ * Logistics page renders at the top via <ServiceInfoBanner>. One click —
+ * no trip through Admin → Content — and the message is live. The same
+ * content is what customers see before they book, so the promise made in
+ * the notice is the promise the pricing engine enforces.
+ */
+const NOTICE_PRESETS: { id: string; label: string; heading: string; body: string }[] = [
+  {
+    id: "coverage",
+    label: "Same-day / next-day coverage",
+    heading: "Delivery coverage & cut-offs",
+    body: "Same-day and next-day delivery covers all 16 regions of Ghana. Same-day slots depend on distance and dispatch cut-off (2:00pm) — where same-day isn't possible we're told before you book, never after payment.",
+  },
+  {
+    id: "cutoff",
+    label: "Dispatch cut-off reminder",
+    heading: "Today's dispatch cut-off: 2:00pm",
+    body: "Bookings confirmed before 2:00pm can still leave today on eligible routes. After 2:00pm, same-day dispatch rolls to tomorrow morning — the quote will tell you before you pay.",
+  },
+  {
+    id: "intl",
+    label: "International transit note",
+    heading: "International transit times",
+    body: "Air freight typically takes 3–7 days door-to-door; sea freight 21–45 days depending on destination. International prices are set in USD and converted at the live exchange rate shown on your quote, so the cedi total moves with the market.",
+  },
+];
+
+const NEXT_MESSAGES: Partial<Record<ShipmentStatus, string>> = {
+  payment_confirmed: "Payment confirmed — we're preparing your shipment.",
+  processing: "Your shipment is being prepared and packaged.",
+  dispatched: "Your shipment has left our facility.",
+  in_transit: "Your shipment is on its way.",
+  arrived_port: "Your shipment has arrived at the destination port.",
+  clearing_customs: "Your shipment is clearing customs.",
+  out_for_delivery: "Your shipment is out for delivery today.",
+  at_pickup_point: "Your shipment is ready for collection at the pickup point.",
+  delivered: "Delivered. Thank you for shipping with Founders & Footsteps.",
+};
+
 export default function AdminShipmentsPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,6 +106,7 @@ export default function AdminShipmentsPage() {
   const [updateForm, setUpdateForm] = useState({ status: "" as ShipmentStatus, location: "", description: "" });
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState("");
+  const [publishingNotice, setPublishingNotice] = useState("");
 
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(""), 3000); };
 
@@ -116,6 +160,54 @@ export default function AdminShipmentsPage() {
     } catch { flash("Error updating shipment"); } finally { setSaving(false); }
   };
 
+  /** Publish a preset notice to the public Logistics page in one click. */
+  const publishNotice = async (preset: (typeof NOTICE_PRESETS)[number]) => {
+    setPublishingNotice(preset.id);
+    try {
+      const res = await adminFetch("/api/cms", {
+        method: "POST",
+        body: JSON.stringify({
+          slug: "logistics-info",
+          title: "Logistics service notice",
+          content: {
+            title: "Logistics service notice",
+            sections: [{ heading: preset.heading, body: preset.body }],
+          },
+        }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (d.ok) flash(`Notice live on the Logistics page: “${preset.label}”`);
+      else flash("Could not publish the notice — try again.");
+    } catch {
+      flash("Could not publish the notice — try again.");
+    } finally {
+      setPublishingNotice("");
+    }
+  };
+
+  /** One click: fill the update form with the next milestone for this shipment. */
+  const fillNextMilestone = () => {
+    if (!updateDrawer) return;
+    const steps = timelineFor(updateDrawer.type);
+    const idx = progressIndex(updateDrawer.type, updateDrawer.currentStatus);
+    const next = steps[idx + 1];
+    if (!next) {
+      flash("This shipment is already at the final milestone.");
+      return;
+    }
+    const location =
+      next === "delivered" || next === "at_pickup_point"
+        ? updateDrawer.destination
+        : next === "dispatched" || next === "in_transit"
+          ? `${updateDrawer.origin} → ${updateDrawer.destination}`
+          : updateDrawer.destination || updateDrawer.currentLocation;
+    setUpdateForm({
+      status: next,
+      location,
+      description: NEXT_MESSAGES[next] ?? `${STATUS_LABELS[next]} — ${location}.`,
+    });
+  };
+
   const deleteShipment = async (id: string) => {
     if (!confirm("Delete this shipment?")) return;
     await adminFetch("/api/shipments", { method: "POST", body: JSON.stringify({ action: "delete", id }) });
@@ -165,6 +257,30 @@ export default function AdminShipmentsPage() {
               <p className="text-[11px] uppercase tracking-widest text-slate-500 mt-1.5">{s.label}</p>
             </div>
           ))}
+        </div>
+
+        {/* One-click customer notices */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 mb-6">
+          <div className="flex items-center gap-2 mb-1">
+            <Megaphone className="w-4 h-4 text-[#A8794E]" />
+            <h2 className="font-bold text-slate-900 text-sm">Customer notices — one click</h2>
+          </div>
+          <p className="text-xs text-slate-500 mb-4">
+            Publishes instantly to the top of the public Logistics page, so customers see it before booking.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {NOTICE_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                onClick={() => publishNotice(preset)}
+                disabled={publishingNotice === preset.id}
+                className="px-4 py-2.5 rounded-full bg-[#3B241A] text-[#F5EBDD] text-sm font-semibold hover:bg-[#A8794E] transition-colors disabled:opacity-60 flex items-center gap-2"
+              >
+                {publishingNotice === preset.id ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+                {preset.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Filters */}
@@ -304,6 +420,13 @@ export default function AdminShipmentsPage() {
               <button onClick={() => setUpdateDrawer(null)} className="p-2 hover:bg-slate-100 rounded-lg"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-6 space-y-4">
+              <button
+                onClick={fillNextMilestone}
+                className="w-full py-2.5 rounded-xl bg-[#F5EBDD] border border-[#DCCBB5] text-[#3B241A] text-sm font-semibold hover:bg-[#DCCBB5] transition-colors flex items-center justify-center gap-2"
+              >
+                <Zap className="w-4 h-4 text-[#A8794E]" />
+                Auto-fill next milestone
+              </button>
               <div>
                 <label className="lbl2">New Status *</label>
                 <select value={updateForm.status} onChange={e => setUpdateForm({...updateForm, status: e.target.value as ShipmentStatus})} className="inp2">

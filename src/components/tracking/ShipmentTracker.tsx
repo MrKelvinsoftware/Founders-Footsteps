@@ -6,6 +6,7 @@ import {
   Search, MapPin, Calendar, Clock, CheckCircle, Truck, Ship, Plane,
   Package, AlertCircle, RefreshCw, Copy, Check, ArrowRight, Box,
 } from "lucide-react";
+import TradeRouteMap from "./TradeRouteMap";
 import {
   timelineFor,
   progressPercent,
@@ -246,6 +247,8 @@ export default function ShipmentTracker({ initialTracking = "", variant = "page"
               </div>
             </div>
           </div>
+
+          <TradeRouteMap shipment={shipment} />
 
           {/* Facts */}
           <div className="grid grid-cols-2 gap-px bg-[#DCCBB5] sm:grid-cols-4">

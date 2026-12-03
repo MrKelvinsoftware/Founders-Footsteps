@@ -14,14 +14,17 @@ import ServiceInfoBanner from "@/components/ServiceInfoBanner";
 import LiveGlobe from "@/components/LiveGlobe";
 import PolicySection from "@/components/PolicySection";
 import ShipmentTracker from "@/components/tracking/ShipmentTracker";
+import { REGION_NAMES, estimateRoute, type RouteEstimate } from "@/lib/logistics/geo";
+import {
+  quoteDomestic, quoteInternational, assessFragility, checkEligibility,
+  speedLabel, ghs,
+  type DomesticSpeed, type ItemCategory, type Packaging, type IntlMethod, type IntlRegion,
+} from "@/lib/logistics/pricing";
 
 const STORAGE_KEY = "ff_logistics_cms";
 
-const ghanaRegions = [
-  "Greater Accra", "Ashanti", "Western", "Eastern", "Central", "Northern",
-  "Volta", "Upper East", "Upper West", "Brong-Ahafo", "Oti", "Bono East",
-  "Ahafo", "Savannah", "North East", "Western North"
-];
+// Canonical 16 regions (the old list still had the abolished "Brong-Ahafo").
+const ghanaRegions = REGION_NAMES;
 
 const internationalDestinations: Record<string, string[]> = {
   africa: ["Nigeria", "South Africa", "Kenya", "Egypt", "Morocco", "Senegal", "Ivory Coast", "Tanzania"],
@@ -32,13 +35,13 @@ const internationalDestinations: Record<string, string[]> = {
 };
 
 const tabs = [
-  { id: "domestic",      name: "Domestic Delivery",      icon: Truck,     color: "#2563eb", description: "Same-day and next-day delivery across all 16 regions of Ghana." },
-  { id: "international", name: "International Shipping",  icon: Globe,     color: "#0891b2", description: "Worldwide air & sea freight with door-to-door tracking." },
-  { id: "warehousing",   name: "Warehousing",             icon: Warehouse, color: "#059669", description: "Climate-controlled storage facilities in Accra, Tema & Kumasi." },
-  { id: "insurance",     name: "Cargo Insurance",         icon: Shield,    color: "#7c3aed", description: "Full-value coverage on every shipment, no exceptions." },
-  { id: "airfreight",    name: "Air Freight",             icon: Plane,     color: "#d97706", description: "Express air cargo to 200+ destinations worldwide." },
-  { id: "seafreight",    name: "Sea Freight",             icon: Ship,      color: "#c026d3", description: "FCL & LCL container shipping with port-to-port service." },
-  { id: "track",         name: "Track Shipment",          icon: PackageCheck, color: "#059669", description: "Track your shipment in real-time using your tracking number." },
+  { id: "domestic",      name: "Domestic Delivery",      icon: Truck,     color: "#A8794E", description: "Same-day and next-day delivery across all 16 regions of Ghana." },
+  { id: "international", name: "International Shipping",  icon: Globe,     color: "#A8794E", description: "Worldwide air & sea freight with door-to-door tracking." },
+  { id: "warehousing",   name: "Warehousing",             icon: Warehouse, color: "#A8794E", description: "Climate-controlled storage facilities in Accra, Tema & Kumasi." },
+  { id: "insurance",     name: "Cargo Insurance",         icon: Shield,    color: "#A8794E", description: "Full-value coverage on every shipment, no exceptions." },
+  { id: "airfreight",    name: "Air Freight",             icon: Plane,     color: "#A8794E", description: "Express air cargo to 200+ destinations worldwide." },
+  { id: "seafreight",    name: "Sea Freight",             icon: Ship,      color: "#A8794E", description: "FCL & LCL container shipping with port-to-port service." },
+  { id: "track",         name: "Track Shipment",          icon: PackageCheck, color: "#A8794E", description: "Track your shipment in real-time using your tracking number." },
 ];
 
 const defaultPricing = {
@@ -63,10 +66,21 @@ export default function LogisticsPage() {
   const [trackingNo, setTrackingNo] = useState("");
   const [calculating, setCalculating] = useState(false);
   const [quote, setQuote] = useState<{ total: number; breakdown: { label: string; amount: number }[] } | null>(null);
+  // Live USD→GHS rate (server-fetched, 6h cached) for international pricing.
+  const [fx, setFx] = useState<{ rate: number; live: boolean }>({ rate: 15.5, live: false });
+  // Real road route between the selected regions (OSRM, geometric fallback).
+  const [routeInfo, setRouteInfo] = useState<RouteEstimate | null>(null);
+  const [routeSource, setRouteSource] = useState<"osrm" | "estimate">("estimate");
+  // Why the chosen speed can't be sold on this route (shown BEFORE payment).
+  const [quoteWarning, setQuoteWarning] = useState("");
+  const [quoteEta, setQuoteEta] = useState("");
+  const [quoteEtaDate, setQuoteEtaDate] = useState("");
 
   const [domesticForm, setDomesticForm] = useState({
-    serviceType: "sameDay", pickupRegion: "Greater Accra", pickupAddress: "", deliveryRegion: "Greater Accra", deliveryAddress: "",
-    weight: "", items: "1", pickupDate: "", insurance: false, fragile: false,
+    serviceType: "sameDay" as DomesticSpeed, pickupRegion: "Greater Accra", pickupAddress: "", deliveryRegion: "Greater Accra", deliveryAddress: "",
+    weight: "", items: "1", pickupDate: "", insurance: false,
+    // Fragility is assessed from these — not a flat per-item fee.
+    itemCategory: "general" as ItemCategory, packaging: "sturdy" as Packaging, declaredValue: "",
   });
   const [internationalForm, setInternationalForm] = useState({
     shippingMethod: "air", destinationRegion: "europe", destinationCountry: "United Kingdom", destinationCity: "",
@@ -84,6 +98,43 @@ export default function LogisticsPage() {
     containerType: "lcl", originPort: "Tema", destinationPort: "", cbm: "", incoterms: "FOB",
   });
 
+  // Live USD→GHS rate for international quotes.
+  useEffect(() => {
+    fetch("/api/fx")
+      .then((r) => r.json())
+      .then((d) => {
+        if (typeof d?.rate === "number" && d.rate > 0) {
+          setFx({ rate: d.rate, live: Boolean(d.live) });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Road distance + drive time between the selected regions. Shows the
+  // geometric estimate instantly, then upgrades to the real routed distance.
+  useEffect(() => {
+    const local = estimateRoute(domesticForm.pickupRegion, domesticForm.deliveryRegion);
+    if (local) {
+      setRouteInfo(local);
+      setRouteSource("estimate");
+    }
+    if (domesticForm.pickupRegion === domesticForm.deliveryRegion) return;
+    let alive = true;
+    const t = setTimeout(() => {
+      fetch(`/api/logistics/route?from=${encodeURIComponent(domesticForm.pickupRegion)}&to=${encodeURIComponent(domesticForm.deliveryRegion)}`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (alive && d.ok && d.data) {
+            setRouteInfo(d.data as RouteEstimate);
+            setRouteSource(d.data.source ?? "estimate");
+          }
+        })
+        .catch(() => {});
+    }, 350);
+    return () => { alive = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [domesticForm.pickupRegion, domesticForm.deliveryRegion]);
+
   // Load admin pricing from localStorage CMS
   useEffect(() => {
     try {
@@ -99,33 +150,57 @@ export default function LogisticsPage() {
       const breakdown: { label: string; amount: number }[] = [];
 
       if (activeTab === "domestic") {
-        const weight = parseFloat(domesticForm.weight) || 1;
-        const items = parseInt(domesticForm.items) || 1;
-        const isSame = domesticForm.pickupRegion === domesticForm.deliveryRegion;
-        const isAccra = domesticForm.pickupRegion === "Greater Accra" && domesticForm.deliveryRegion === "Greater Accra";
-        let base = 0;
-        const type = domesticForm.serviceType as "sameDay" | "nextDay" | "standard";
-        if (type === "sameDay") base = isAccra ? pricing.domestic.sameDay.accra : isSame ? pricing.domestic.sameDay.regional : pricing.domestic.sameDay.express;
-        else if (type === "nextDay") base = isAccra ? pricing.domestic.nextDay.accra : isSame ? pricing.domestic.nextDay.regional : pricing.domestic.nextDay.national;
-        else base = isAccra ? pricing.domestic.standard.accra : isSame ? pricing.domestic.standard.regional : pricing.domestic.standard.national;
-        const fee = base * items;
-        breakdown.push({ label: `${type === "sameDay" ? "Same-Day" : type === "nextDay" ? "Next-Day" : "Standard"} Delivery (${items} item${items > 1 ? "s" : ""})`, amount: fee });
-        total += fee;
-        if (weight > 5) { const ew = (weight - 5) * 5; breakdown.push({ label: `Extra Weight (${(weight - 5).toFixed(1)}kg)`, amount: ew }); total += ew; }
-        if (domesticForm.insurance) { const ins = fee * 0.05; breakdown.push({ label: "Insurance (+5%)", amount: ins }); total += ins; }
-        if (domesticForm.fragile) { const fr = 20 * items; breakdown.push({ label: "Fragile Handling", amount: fr }); total += fr; }
+        // Real road distance (OSRM) with a labelled geometric fallback.
+        const route = routeInfo ?? estimateRoute(domesticForm.pickupRegion, domesticForm.deliveryRegion);
+        if (!route) {
+          breakdown.push({ label: "Delivery", amount: 0 });
+        } else {
+          const weight = parseFloat(domesticForm.weight) || 1;
+          const items = parseInt(domesticForm.items) || 1;
+          const q = quoteDomestic({
+            speed: domesticForm.serviceType,
+            route,
+            weightKg: weight,
+            items,
+            pickupDate: domesticForm.pickupDate,
+            insurance: domesticForm.insurance,
+            fragility: {
+              category: domesticForm.itemCategory,
+              packaging: domesticForm.packaging,
+              declaredValue: parseFloat(domesticForm.declaredValue) || 0,
+              weightKg: weight,
+              items,
+              roadKm: route.roadKm,
+            },
+          });
+          breakdown.push(...q.breakdown);
+          total += q.total;
+          setQuoteWarning(q.eligibility.eligible ? "" : `${speedLabel(domesticForm.serviceType)} isn't available on this route. ${q.eligibility.reason ?? ""}`);
+          setQuoteEta(`Arrives ${q.etaLabel.toLowerCase()} · ${q.etaDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${route.roadKm.toLocaleString()} km`);
+          setQuoteEtaDate(q.etaDate.toISOString().slice(0, 10));
+        }
       } else if (activeTab === "international") {
         const weight = parseFloat(internationalForm.weight) || 1;
         const dv = parseFloat(internationalForm.declaredValue) || 0;
-        const region = internationalForm.destinationRegion as keyof typeof pricing.international.air;
-        let rate = 0;
-        if (internationalForm.shippingMethod === "air") rate = pricing.international.air[region] || 850;
-        else if (internationalForm.shippingMethod === "sea") rate = pricing.international.sea[region] || 450;
-        else rate = pricing.international.express[region] || 1200;
-        const bf = rate + (weight > 10 ? (weight - 10) * 15 : 0);
-        breakdown.push({ label: `${internationalForm.shippingMethod === "air" ? "Air" : internationalForm.shippingMethod === "sea" ? "Sea" : "Express"} to ${internationalForm.destinationCountry}`, amount: bf }); total += bf;
-        if (internationalForm.insurance && dv > 0) { const ins = dv * 0.035; breakdown.push({ label: "Cargo Insurance (3.5%)", amount: ins }); total += ins; }
-        if (internationalForm.customsClearance) { breakdown.push({ label: "Customs Clearance", amount: 250 }); total += 250; }
+        const method = internationalForm.shippingMethod as IntlMethod;
+        const region = internationalForm.destinationRegion as IntlRegion;
+        // Carrier rates are in USD — convert at the live rate and show both.
+        const q = quoteInternational({
+          method,
+          region,
+          country: internationalForm.destinationCountry,
+          weightKg: weight,
+          declaredValueGhs: dv,
+          insurance: internationalForm.insurance,
+          customsClearance: internationalForm.customsClearance,
+          usdRate: fx.rate,
+        });
+        breakdown.push(...q.breakdown);
+        total += q.totalGhs;
+        setQuoteWarning("");
+        const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+        setQuoteEta(`Est. ${fmt(q.etaEarliest)} – ${fmt(q.etaLatest)} · $${q.totalUsd.toLocaleString()} at GH₵${q.usdRate.toFixed(2)}/$1${fx.live ? " (live)" : " (fallback rate)"}`);
+        setQuoteEtaDate(q.etaLatest.toISOString().slice(0, 10));
       } else if (activeTab === "warehousing") {
         const pallets = parseInt(warehousingForm.pallets) || 1;
         const rates = pricing.warehousing[warehousingForm.storageType as keyof typeof pricing.warehousing] || pricing.warehousing.standard;
@@ -142,23 +217,38 @@ export default function LogisticsPage() {
         breakdown.push({ label: "Processing Fee", amount: 25 }); total += 25;
       } else if (activeTab === "airfreight") {
         const w = parseFloat(airfreightForm.weight) || 1;
-        const rate = pricing.airfreight[airfreightForm.serviceLevel as keyof typeof pricing.airfreight] || 65;
-        const ff = rate * w;
-        breakdown.push({ label: `${airfreightForm.serviceLevel} Air Freight (${w}kg)`, amount: ff }); total += ff;
-        const fuel = ff * 0.15; breakdown.push({ label: "Fuel Surcharge (15%)", amount: fuel }); total += fuel;
-        if (airfreightForm.dangerous) { breakdown.push({ label: "DG Handling", amount: 200 }); total += 200; }
-        if (airfreightForm.temperature) { const t = w * 10; breakdown.push({ label: "Temp Control", amount: t }); total += t; }
+        const perKgUsd = pricing.airfreight[airfreightForm.serviceLevel as keyof typeof pricing.airfreight] || 65;
+        const freightUsd = perKgUsd * w;
+        const fuelUsd = freightUsd * 0.15;
+        const toGhs = (usd: number) => Math.round(usd * fx.rate);
+        breakdown.push({ label: `${airfreightForm.serviceLevel} Air Freight · ${w} kg ($${freightUsd.toLocaleString()})`, amount: toGhs(freightUsd) }); total += toGhs(freightUsd);
+        breakdown.push({ label: `Fuel surcharge 15% ($${fuelUsd.toLocaleString()})`, amount: toGhs(fuelUsd) }); total += toGhs(fuelUsd);
+        if (airfreightForm.dangerous) { breakdown.push({ label: "Dangerous goods handling ($13)", amount: toGhs(13) }); total += toGhs(13); }
+        if (airfreightForm.temperature) { const t = 0.65 * w; breakdown.push({ label: `Temperature control ($${t.toFixed(2)})`, amount: toGhs(t) }); total += toGhs(t); }
+        setQuoteWarning("");
+        setQuoteEta(`Converted at GH₵${fx.rate.toFixed(2)}/$1${fx.live ? " (live)" : " (fallback rate)"}`);
+        setQuoteEtaDate("");
       } else if (activeTab === "seafreight") {
-        let ff = 0;
-        if (seafreightForm.containerType === "lcl") { const cbm = parseFloat(seafreightForm.cbm) || 1; ff = pricing.seafreight.lcl * cbm; breakdown.push({ label: `LCL (${cbm} CBM)`, amount: ff }); }
-        else if (seafreightForm.containerType === "fcl20") { ff = pricing.seafreight.fcl20; breakdown.push({ label: "20ft FCL", amount: ff }); }
-        else if (seafreightForm.containerType === "fcl40") { ff = pricing.seafreight.fcl40; breakdown.push({ label: "40ft FCL", amount: ff }); }
-        else { ff = pricing.seafreight.fcl40hc; breakdown.push({ label: "40ft HC", amount: ff }); }
-        total += ff;
-        breakdown.push({ label: "Port Fees", amount: 350 }); total += 350;
-        breakdown.push({ label: "Documentation", amount: 75 }); total += 75;
+        const toGhs = (usd: number) => Math.round(usd * fx.rate);
+        let ffUsd = 0;
+        let label = "";
+        if (seafreightForm.containerType === "lcl") { const cbm = parseFloat(seafreightForm.cbm) || 1; ffUsd = pricing.seafreight.lcl * cbm; label = `LCL · ${cbm} CBM ($${ffUsd.toLocaleString()})`; }
+        else if (seafreightForm.containerType === "fcl20") { ffUsd = pricing.seafreight.fcl20; label = "20ft FCL"; }
+        else if (seafreightForm.containerType === "fcl40") { ffUsd = pricing.seafreight.fcl40; label = "40ft FCL"; }
+        else { ffUsd = pricing.seafreight.fcl40hc; label = "40ft HC"; }
+        breakdown.push({ label, amount: toGhs(ffUsd) }); total += toGhs(ffUsd);
+        breakdown.push({ label: "Port fees ($23)", amount: toGhs(23) }); total += toGhs(23);
+        breakdown.push({ label: "Documentation ($5)", amount: toGhs(5) }); total += toGhs(5);
+        setQuoteWarning("");
+        setQuoteEta(`Converted at GH₵${fx.rate.toFixed(2)}/$1${fx.live ? " (live)" : " (fallback rate)"}`);
+        setQuoteEtaDate("");
       }
 
+      if (activeTab === "warehousing" || activeTab === "insurance") {
+        setQuoteWarning("");
+        setQuoteEta("");
+        setQuoteEtaDate("");
+      }
       setQuote({ total: Math.round(total), breakdown });
       setCalculating(false);
     }, 600);
@@ -166,6 +256,12 @@ export default function LogisticsPage() {
 
   const handleCheckout = () => {
     if (!quote) return;
+    // Same-day/next-day eligibility is enforced BEFORE payment — the customer
+    // is told up front, never charged for a service that can't run.
+    if (activeTab === "domestic" && quoteWarning) {
+      alert(quoteWarning);
+      return;
+    }
     let payload: Record<string, unknown> = { tab: activeTab, quote };
     if (activeTab === "domestic") payload = { ...payload, ...domesticForm };
     else if (activeTab === "international") payload = { ...payload, ...internationalForm };
@@ -235,6 +331,8 @@ export default function LogisticsPage() {
               weight: domesticForm.weight || internationalForm.weight || undefined,
               serviceLabel: tabConfig?.name,
               amountGHS: quote.total,
+              estimatedDelivery: quoteEtaDate || undefined,
+              loadingDate: domesticForm.pickupDate || airfreightForm.pickupDate || undefined,
             }),
           });
           const json = await res.json();
@@ -261,34 +359,34 @@ export default function LogisticsPage() {
   };
 
   const currentTab = tabs.find(t => t.id === activeTab)!;
-  const inp = "w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none text-sm";
-  const lbl = "text-sm font-semibold text-slate-700 block mb-2";
+  const inp = "w-full px-4 py-3 rounded-xl border border-[#DCCBB5] focus:border-[#A8794E] focus:outline-none text-sm";
+  const lbl = "text-sm font-semibold text-[#3B241A]/80 block mb-2";
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#F5EBDD]">
       {/* Hero with Globe */}
-      <section className="relative min-h-[500px] flex items-center overflow-hidden bg-slate-900">
+      <section className="relative min-h-[500px] flex items-center overflow-hidden bg-[#3B241A]">
         <div className="absolute right-0 top-0 w-full md:w-[55%] h-full opacity-80 pointer-events-none">
           <LiveGlobe />
         </div>
         <div className="relative z-10 container mx-auto px-4 py-16">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2 mb-4">
-              <span className="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-400 text-xs font-semibold uppercase tracking-wider">Global Logistics Network</span>
+              <span className="px-3 py-1 rounded-full bg-[#A8794E]/20 text-[#DCCBB5] text-xs font-semibold uppercase tracking-wider">Global Logistics Network</span>
             </div>
-            <h1 className="font-display text-4xl md:text-5xl text-white leading-tight mb-5">Move anything,<br/><span className="text-emerald-400">anywhere.</span></h1>
+            <h1 className="font-display text-4xl md:text-5xl text-white leading-tight mb-5">Move anything,<br/><span className="text-[#DCCBB5]">anywhere.</span></h1>
             <p className="text-white/70 text-lg mb-8 max-w-xl">From same-day delivery across Ghana to international sea freight spanning 6 continents. Real-time tracking, cargo insurance, and dedicated support.</p>
             <div className="flex flex-wrap gap-4 mb-8">
-              {[{ icon: Globe, label: "200+ Destinations", c: "text-cyan-400" },{ icon: Clock, label: "Same-Day Available", c: "text-emerald-400" },{ icon: Shield, label: "Full Insurance", c: "text-violet-400" }].map(s=>(
+              {[{ icon: Globe, label: "Air & Sea Worldwide", c: "text-[#DCCBB5]" },{ icon: Clock, label: "Same-Day Where Possible", c: "text-[#DCCBB5]" },{ icon: Shield, label: "Cargo Insurance", c: "text-[#DCCBB5]" }].map(s=>(
                 <div key={s.label} className="flex items-center gap-2 text-white/60 text-sm"><s.icon className={`w-4 h-4 ${s.c}`} /><span>{s.label}</span></div>
               ))}
             </div>
-            <a href="#services" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-cyan-500 hover:bg-cyan-600 text-white font-semibold transition-all">Get Instant Quote <ArrowRight className="w-4 h-4" /></a>
+            <a href="#services" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#A8794E] hover:bg-[#8A6240] text-white font-semibold transition-all">Get Instant Quote <ArrowRight className="w-4 h-4" /></a>
           </div>
         </div>
-        <div className="absolute bottom-0 left-0 right-0 bg-slate-800/80 backdrop-blur-sm border-t border-white/10">
+        <div className="absolute bottom-0 left-0 right-0 bg-[#2E1B13]/80 backdrop-blur-sm border-t border-white/10">
           <div className="container mx-auto px-4 py-5 grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[{ v:"16", l:"Ghana Regions" },{ v:"200+", l:"Destinations" },{ v:"24/7", l:"Tracking" },{ v:"98%", l:"On-Time" }].map(s=>(
+            {[{ v:"16", l:"Ghana Regions" },{ v:"Air + Sea", l:"International Freight" },{ v:"Live", l:"Route Tracking" },{ v:"Live FX", l:"USD → GH₵ Pricing" }].map(s=>(
               <div key={s.l} className="text-center"><p className="font-display text-2xl text-white">{s.v}</p><p className="text-white/50 text-xs">{s.l}</p></div>
             ))}
           </div>
@@ -298,14 +396,14 @@ export default function LogisticsPage() {
       <ServiceInfoBanner slug="logistics" />
 
       {/* Tabs */}
-      <section id="services" className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+      <section id="services" className="sticky top-0 z-40 bg-white border-b border-[#DCCBB5] shadow-sm">
         <div className="container mx-auto px-4">
           <div className="flex overflow-x-auto gap-1 py-2 scrollbar-hide">
             {tabs.map(tab=>{
               const active = activeTab === tab.id;
               return (
                 <button key={tab.id} onClick={()=>{setActiveTab(tab.id as TabId);setQuote(null);}}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium whitespace-nowrap transition-all text-sm ${active?"bg-emerald-600 text-white shadow-lg shadow-emerald-600/30":"bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium whitespace-nowrap transition-all text-sm ${active?"bg-[#3B241A] text-white shadow-lg shadow-[#3B241A]/30":"bg-[#DCCBB5]/50 text-[#3B241A]/70 hover:bg-[#DCCBB5]"}`}>
                   <tab.icon className="w-4 h-4" />{tab.name}
                 </button>
               );
@@ -317,13 +415,13 @@ export default function LogisticsPage() {
       {/* Content */}
       <section className="container mx-auto px-4 py-8">
         <div className="grid lg:grid-cols-[1fr_380px] gap-8">
-          <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden">
-            <div className="bg-white border-b border-slate-100 px-6 py-5">
+          <div className="bg-white rounded-3xl border border-[#DCCBB5] overflow-hidden">
+            <div className="bg-white border-b border-[#DCCBB5]/70 px-6 py-5">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ backgroundColor:`${currentTab.color}15` }}>
                   <currentTab.icon className="w-7 h-7" style={{ color:currentTab.color }} />
                 </div>
-                <div><h2 className="font-display text-2xl text-slate-900">{currentTab.name}</h2><p className="text-slate-500 text-sm">{currentTab.description}</p></div>
+                <div><h2 className="font-display text-2xl text-[#3B241A]">{currentTab.name}</h2><p className="text-[#3B241A]/60 text-sm">{currentTab.description}</p></div>
               </div>
             </div>
             <div className="p-6">
@@ -332,9 +430,9 @@ export default function LogisticsPage() {
                 <div className="space-y-6">
                   <div><label className={lbl}>Delivery Speed</label>
                     <div className="grid grid-cols-3 gap-3">{[{id:"sameDay",n:"Same-Day",d:"Today",I:Timer},{id:"nextDay",n:"Next-Day",d:"Tomorrow",I:Clock},{id:"standard",n:"Standard",d:"2-5 days",I:Package}].map(o=>(
-                      <label key={o.id} className={`flex flex-col items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${domesticForm.serviceType===o.id?"border-emerald-500 bg-emerald-50":"border-slate-200 hover:border-slate-300"}`}>
-                        <input type="radio" name="st" value={o.id} checked={domesticForm.serviceType===o.id} onChange={e=>setDomesticForm({...domesticForm,serviceType:e.target.value})} className="sr-only"/>
-                        <o.I className={`w-6 h-6 mb-2 ${domesticForm.serviceType===o.id?"text-emerald-600":"text-slate-400"}`}/><span className="font-semibold text-slate-900 text-sm">{o.n}</span><span className="text-xs text-slate-500">{o.d}</span>
+                      <label key={o.id} className={`flex flex-col items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${domesticForm.serviceType===o.id?"border-[#A8794E] bg-[#F5EBDD]":"border-[#DCCBB5] hover:border-[#DCCBB5]"}`}>
+                        <input type="radio" name="st" value={o.id} checked={domesticForm.serviceType===o.id} onChange={e=>setDomesticForm({...domesticForm,serviceType:e.target.value as DomesticSpeed})} className="sr-only"/>
+                        <o.I className={`w-6 h-6 mb-2 ${domesticForm.serviceType===o.id?"text-[#A8794E]":"text-[#3B241A]/50"}`}/><span className="font-semibold text-[#3B241A] text-sm">{o.n}</span><span className="text-xs text-[#3B241A]/60">{o.d}</span>
                       </label>))}</div></div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><label className={lbl}>Pickup Region</label><select value={domesticForm.pickupRegion} onChange={e=>setDomesticForm({...domesticForm,pickupRegion:e.target.value})} className={inp}>{ghanaRegions.map(r=><option key={r}>{r}</option>)}</select></div>
@@ -347,10 +445,97 @@ export default function LogisticsPage() {
                     <div><label className={lbl}>Items</label><input type="number" min="1" value={domesticForm.items} onChange={e=>setDomesticForm({...domesticForm,items:e.target.value})} className={inp}/></div>
                     <div><label className={lbl}>Pickup Date</label><input type="date" value={domesticForm.pickupDate} onChange={e=>setDomesticForm({...domesticForm,pickupDate:e.target.value})} className={inp}/></div>
                   </div>
-                  <div className="flex flex-wrap gap-4">
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={domesticForm.insurance} onChange={e=>setDomesticForm({...domesticForm,insurance:e.target.checked})} className="w-5 h-5 rounded border-slate-300 text-emerald-600 accent-emerald-600"/><span className="text-slate-700 text-sm">Insurance (+5%)</span></label>
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={domesticForm.fragile} onChange={e=>setDomesticForm({...domesticForm,fragile:e.target.checked})} className="w-5 h-5 rounded border-slate-300 text-emerald-600 accent-emerald-600"/><span className="text-slate-700 text-sm">Fragile (+GH₵20/item)</span></label>
-                  </div>
+                  {/* Route intelligence — real road distance + eligibility, before pricing */}
+                  {(() => {
+                    const route = routeInfo ?? estimateRoute(domesticForm.pickupRegion, domesticForm.deliveryRegion);
+                    if (!route) return null;
+                    const elig = checkEligibility(domesticForm.serviceType, route, domesticForm.pickupDate);
+                    const risk = assessFragility({
+                      category: domesticForm.itemCategory,
+                      packaging: domesticForm.packaging,
+                      declaredValue: parseFloat(domesticForm.declaredValue) || 0,
+                      weightKg: parseFloat(domesticForm.weight) || 1,
+                      items: parseInt(domesticForm.items) || 1,
+                      roadKm: route.roadKm,
+                    });
+                    return (
+                      <>
+                        <div className="rounded-2xl border border-[#DCCBB5] bg-[#F5EBDD] p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm font-bold text-[#3B241A] flex items-center gap-2">
+                              <MapPin className="w-4 h-4 text-[#A8794E]" />
+                              {domesticForm.pickupRegion} → {domesticForm.deliveryRegion}
+                            </p>
+                            <span className="text-[10px] font-bold uppercase tracking-wider rounded-full bg-white border border-[#DCCBB5] px-2.5 py-1 text-[#A8794E]">
+                              {routeSource === "osrm" ? "Real road route" : "Road estimate"}
+                            </span>
+                          </div>
+                          <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+                            <div><p className="font-display text-lg font-black text-[#3B241A]">{route.roadKm.toLocaleString()} km</p><p className="text-[10px] uppercase tracking-wider text-[#3B241A]/60">Road distance</p></div>
+                            <div><p className="font-display text-lg font-black text-[#3B241A]">{route.driveLabel}</p><p className="text-[10px] uppercase tracking-wider text-[#3B241A]/60">Drive time</p></div>
+                            <div><p className="font-display text-lg font-black text-[#3B241A]">{route.transitDays} day{route.transitDays > 1 ? "s" : ""}</p><p className="text-[10px] uppercase tracking-wider text-[#3B241A]/60">Standard transit</p></div>
+                          </div>
+                          {!elig.eligible && (
+                            <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800">
+                              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                              <span><strong>{speedLabel(domesticForm.serviceType)} isn&apos;t available on this route.</strong> {elig.reason}{elig.suggest ? <> Try <strong>{speedLabel(elig.suggest)}</strong> instead.</> : null}</span>
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="grid md:grid-cols-3 gap-4">
+                          <div><label className={lbl}>What are you sending?</label>
+                            <select value={domesticForm.itemCategory} onChange={e=>setDomesticForm({...domesticForm,itemCategory:e.target.value as ItemCategory})} className={inp}>
+                              <option value="general">General goods</option>
+                              <option value="documents">Documents</option>
+                              <option value="electronics">Electronics / screens</option>
+                              <option value="glass">Glass, ceramics & mirrors</option>
+                              <option value="liquids">Liquids & oils</option>
+                              <option value="furniture">Furniture</option>
+                              <option value="machinery">Machinery & heavy parts</option>
+                              <option value="perishable">Perishable / food</option>
+                            </select></div>
+                          <div><label className={lbl}>Packaging</label>
+                            <select value={domesticForm.packaging} onChange={e=>setDomesticForm({...domesticForm,packaging:e.target.value as Packaging})} className={inp}>
+                              <option value="sturdy">Sturdy box (protected)</option>
+                              <option value="basic">Basic packaging</option>
+                              <option value="none">No packaging — pack it for me</option>
+                            </select></div>
+                          <div><label className={lbl}>Declared Value (GH₵)</label><input type="number" placeholder="0" value={domesticForm.declaredValue} onChange={e=>setDomesticForm({...domesticForm,declaredValue:e.target.value})} className={inp}/></div>
+                        </div>
+
+                        <div className="rounded-2xl border border-[#DCCBB5] bg-white p-4">
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-bold text-[#3B241A] flex items-center gap-2"><Shield className="w-4 h-4 text-[#A8794E]" /> Handling assessment</p>
+                            <span className="text-xs font-bold text-[#A8794E]">{risk.label} · {risk.score}/100</span>
+                          </div>
+                          <div className="mt-2.5 h-2 rounded-full bg-[#DCCBB5]/60 overflow-hidden">
+                            <div className="h-full rounded-full bg-gradient-to-r from-[#A8794E] to-[#3B241A] transition-all duration-500" style={{ width: `${risk.score}%` }} />
+                          </div>
+                          {risk.reasons.length > 0 ? (
+                            <ul className="mt-2.5 space-y-1">
+                              {risk.reasons.map(r=>(<li key={r} className="text-xs text-[#3B241A]/70 flex gap-1.5"><span className="text-[#A8794E]">•</span>{r}</li>))}
+                            </ul>
+                          ) : (
+                            <p className="mt-2.5 text-xs text-[#3B241A]/70">Standard handling — no extra fee. The handling charge is worked out from the item, its packaging, its value and the journey length, so a well-packed phone costs less than a crate of glass.</p>
+                          )}
+                          {risk.packagingFee > 0 && (
+                            <p className="mt-2 text-xs font-semibold text-[#3B241A]">We pack it for you: GH₵{risk.packagingFee.toLocaleString()} — added on your quote.</p>
+                          )}
+                          {risk.insuranceRecommended && !domesticForm.insurance && (
+                            <p className="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                              Given the value/fragility, we recommend ticking Insurance (+5%) below.
+                            </p>
+                          )}
+                        </div>
+
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" checked={domesticForm.insurance} onChange={e=>setDomesticForm({...domesticForm,insurance:e.target.checked})} className="w-5 h-5 rounded accent-[#A8794E]"/>
+                          <span className="text-[#3B241A]/80 text-sm">Insurance (+5% of delivery fee)</span>
+                        </label>
+                      </>
+                    );
+                  })()}
                 </div>)}
 
               {/* INTERNATIONAL */}
@@ -358,9 +543,9 @@ export default function LogisticsPage() {
                 <div className="space-y-6">
                   <div><label className={lbl}>Shipping Method</label>
                     <div className="grid grid-cols-3 gap-3">{[{id:"air",n:"Air Freight",d:"3-7 days",I:Plane},{id:"sea",n:"Sea Freight",d:"30-45 days",I:Ship},{id:"express",n:"Express Air",d:"1-3 days",I:Timer}].map(o=>(
-                      <label key={o.id} className={`flex flex-col items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${internationalForm.shippingMethod===o.id?"border-cyan-500 bg-cyan-50":"border-slate-200"}`}>
+                      <label key={o.id} className={`flex flex-col items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${internationalForm.shippingMethod===o.id?"border-[#A8794E] bg-[#F5EBDD]":"border-[#DCCBB5]"}`}>
                         <input type="radio" name="sm" value={o.id} checked={internationalForm.shippingMethod===o.id} onChange={e=>setInternationalForm({...internationalForm,shippingMethod:e.target.value})} className="sr-only"/>
-                        <o.I className={`w-6 h-6 mb-2 ${internationalForm.shippingMethod===o.id?"text-cyan-600":"text-slate-400"}`}/><span className="font-semibold text-slate-900 text-sm">{o.n}</span><span className="text-xs text-slate-500">{o.d}</span>
+                        <o.I className={`w-6 h-6 mb-2 ${internationalForm.shippingMethod===o.id?"text-cyan-600":"text-[#3B241A]/50"}`}/><span className="font-semibold text-[#3B241A] text-sm">{o.n}</span><span className="text-xs text-[#3B241A]/60">{o.d}</span>
                       </label>))}</div></div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><label className={lbl}>Region</label><select value={internationalForm.destinationRegion} onChange={e=>{const r=e.target.value;setInternationalForm({...internationalForm,destinationRegion:r,destinationCountry:internationalDestinations[r]?.[0]||""});}} className={inp}><option value="africa">Africa</option><option value="europe">Europe</option><option value="americas">Americas</option><option value="asia">Asia & Middle East</option><option value="oceania">Oceania</option></select></div>
@@ -370,9 +555,13 @@ export default function LogisticsPage() {
                     <div><label className={lbl}>Declared Value (GH₵)</label><input type="number" value={internationalForm.declaredValue} onChange={e=>setInternationalForm({...internationalForm,declaredValue:e.target.value})} className={inp}/></div>
                     <div><label className={lbl}>Contents</label><input placeholder="Electronics, clothing…" value={internationalForm.contents} onChange={e=>setInternationalForm({...internationalForm,contents:e.target.value})} className={inp}/></div>
                   </div>
+                  <p className="flex items-center gap-2 rounded-xl bg-[#F5EBDD] border border-[#DCCBB5] px-4 py-3 text-xs text-[#3B241A]/80">
+                    <DollarSign className="w-4 h-4 shrink-0 text-[#A8794E]" />
+                    International rates are set in <strong>USD</strong> and converted at the live rate of <strong>GH₵{fx.rate.toFixed(2)} / $1</strong>{fx.live ? " (live, refreshed every 6h)" : " (fallback rate)"} — the exchange rate used is printed on your quote.
+                  </p>
                   <div className="flex flex-wrap gap-4">
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={internationalForm.insurance} onChange={e=>setInternationalForm({...internationalForm,insurance:e.target.checked})} className="w-5 h-5 rounded accent-cyan-600"/><span className="text-slate-700 text-sm">Insurance (3.5%)</span></label>
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={internationalForm.customsClearance} onChange={e=>setInternationalForm({...internationalForm,customsClearance:e.target.checked})} className="w-5 h-5 rounded accent-cyan-600"/><span className="text-slate-700 text-sm">Customs Clearance (+GH₵250)</span></label>
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={internationalForm.insurance} onChange={e=>setInternationalForm({...internationalForm,insurance:e.target.checked})} className="w-5 h-5 rounded accent-[#A8794E]"/><span className="text-[#3B241A]/80 text-sm">Insurance (3.5%)</span></label>
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={internationalForm.customsClearance} onChange={e=>setInternationalForm({...internationalForm,customsClearance:e.target.checked})} className="w-5 h-5 rounded accent-[#A8794E]"/><span className="text-[#3B241A]/80 text-sm">Customs clearance ($16, converted)</span></label>
                   </div>
                 </div>)}
 
@@ -387,7 +576,7 @@ export default function LogisticsPage() {
                     <div><label className={lbl}>Start Date</label><input type="date" value={warehousingForm.startDate} onChange={e=>setWarehousingForm({...warehousingForm,startDate:e.target.value})} className={inp}/></div>
                   </div>
                   <div><label className={lbl}>Add-ons</label><div className="flex flex-wrap gap-4">{[{id:"handling",l:"Handling (+GH₵50/pallet)"},{id:"inventory",l:"Inventory Mgmt (+GH₵100)"},{id:"packaging",l:"Repackaging"},{id:"labeling",l:"Labeling & Sorting"}].map(o=>(
-                    <label key={o.id} className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={warehousingForm.specialRequirements.includes(o.id)} onChange={e=>{const r=e.target.checked?[...warehousingForm.specialRequirements,o.id]:warehousingForm.specialRequirements.filter(x=>x!==o.id);setWarehousingForm({...warehousingForm,specialRequirements:r});}} className="w-5 h-5 rounded accent-emerald-600"/><span className="text-slate-700 text-sm">{o.l}</span></label>))}</div></div>
+                    <label key={o.id} className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={warehousingForm.specialRequirements.includes(o.id)} onChange={e=>{const r=e.target.checked?[...warehousingForm.specialRequirements,o.id]:warehousingForm.specialRequirements.filter(x=>x!==o.id);setWarehousingForm({...warehousingForm,specialRequirements:r});}} className="w-5 h-5 rounded accent-[#A8794E]"/><span className="text-[#3B241A]/80 text-sm">{o.l}</span></label>))}</div></div>
                 </div>)}
 
               {/* INSURANCE */}
@@ -395,16 +584,16 @@ export default function LogisticsPage() {
                 <div className="space-y-6">
                   <div><label className={lbl}>Coverage Level</label>
                     <div className="grid md:grid-cols-3 gap-4">{[{id:"basic",n:"Basic",r:"2%",d:"Loss & damage"},{id:"standard",n:"Standard",r:"3.5%",d:"All risks"},{id:"premium",n:"Premium",r:"5%",d:"All risks + delays"}].map(o=>(
-                      <label key={o.id} className={`flex flex-col p-4 rounded-xl border-2 cursor-pointer transition-all ${insuranceForm.coverageType===o.id?"border-violet-500 bg-violet-50":"border-slate-200"}`}>
+                      <label key={o.id} className={`flex flex-col p-4 rounded-xl border-2 cursor-pointer transition-all ${insuranceForm.coverageType===o.id?"border-[#A8794E] bg-[#F5EBDD]":"border-[#DCCBB5]"}`}>
                         <input type="radio" name="ct" value={o.id} checked={insuranceForm.coverageType===o.id} onChange={e=>setInsuranceForm({...insuranceForm,coverageType:e.target.value})} className="sr-only"/>
-                        <div className="flex justify-between mb-2"><span className="font-semibold text-slate-900">{o.n}</span><span className={`text-sm font-bold ${insuranceForm.coverageType===o.id?"text-violet-600":"text-slate-500"}`}>{o.r}</span></div>
-                        <span className="text-sm text-slate-500">{o.d}</span>
+                        <div className="flex justify-between mb-2"><span className="font-semibold text-[#3B241A]">{o.n}</span><span className={`text-sm font-bold ${insuranceForm.coverageType===o.id?"text-violet-600":"text-[#3B241A]/60"}`}>{o.r}</span></div>
+                        <span className="text-sm text-[#3B241A]/60">{o.d}</span>
                       </label>))}</div></div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><label className={lbl}>Cargo Value (GH₵)</label><input type="number" placeholder="Total value" value={insuranceForm.declaredValue} onChange={e=>setInsuranceForm({...insuranceForm,declaredValue:e.target.value})} className={inp}/></div>
                     <div><label className={lbl}>Shipment Type</label><select value={insuranceForm.shipmentType} onChange={e=>setInsuranceForm({...insuranceForm,shipmentType:e.target.value})} className={inp}><option value="domestic">Domestic</option><option value="international-air">International (Air)</option><option value="international-sea">International (Sea)</option></select></div>
                   </div>
-                  <div className="bg-violet-50 rounded-xl p-4 flex items-start gap-3"><Info className="w-5 h-5 text-violet-600 mt-0.5"/><div><p className="font-semibold text-violet-900">Coverage</p><p className="text-sm text-violet-700 mt-1">Loss, damage, theft, natural disasters. Premium includes delay compensation.</p></div></div>
+                  <div className="bg-[#F5EBDD] rounded-xl p-4 flex items-start gap-3"><Info className="w-5 h-5 text-violet-600 mt-0.5"/><div><p className="font-semibold text-violet-900">Coverage</p><p className="text-sm text-violet-700 mt-1">Loss, damage, theft, natural disasters. Premium includes delay compensation.</p></div></div>
                 </div>)}
 
               {/* AIR FREIGHT */}
@@ -412,9 +601,9 @@ export default function LogisticsPage() {
                 <div className="space-y-6">
                   <div><label className={lbl}>Service Level</label>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{[{id:"economy",n:"Economy",r:"GH₵45/kg",d:"5-7d"},{id:"standard",n:"Standard",r:"GH₵65/kg",d:"3-5d"},{id:"express",n:"Express",r:"GH₵95/kg",d:"2-3d"},{id:"priority",n:"Priority",r:"GH₵150/kg",d:"1-2d"}].map(o=>(
-                      <label key={o.id} className={`flex flex-col items-center p-3 rounded-xl border-2 cursor-pointer ${airfreightForm.serviceLevel===o.id?"border-amber-500 bg-amber-50":"border-slate-200"}`}>
+                      <label key={o.id} className={`flex flex-col items-center p-3 rounded-xl border-2 cursor-pointer ${airfreightForm.serviceLevel===o.id?"border-amber-500 bg-amber-50":"border-[#DCCBB5]"}`}>
                         <input type="radio" name="sl" value={o.id} checked={airfreightForm.serviceLevel===o.id} onChange={e=>setAirfreightForm({...airfreightForm,serviceLevel:e.target.value})} className="sr-only"/>
-                        <span className="font-semibold text-slate-900 text-sm">{o.n}</span><span className={`text-xs ${airfreightForm.serviceLevel===o.id?"text-amber-600":"text-slate-500"}`}>{o.r}</span><span className="text-[10px] text-slate-400">{o.d}</span>
+                        <span className="font-semibold text-[#3B241A] text-sm">{o.n}</span><span className={`text-xs ${airfreightForm.serviceLevel===o.id?"text-amber-600":"text-[#3B241A]/60"}`}>{o.r}</span><span className="text-[10px] text-[#3B241A]/50">{o.d}</span>
                       </label>))}</div></div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><label className={lbl}>Origin</label><select value={airfreightForm.origin} onChange={e=>setAirfreightForm({...airfreightForm,origin:e.target.value})} className={inp}><option>Accra</option><option>Kumasi</option><option>Tamale</option></select></div>
@@ -423,8 +612,8 @@ export default function LogisticsPage() {
                     <div><label className={lbl}>Pickup Date</label><input type="date" value={airfreightForm.pickupDate} onChange={e=>setAirfreightForm({...airfreightForm,pickupDate:e.target.value})} className={inp}/></div>
                   </div>
                   <div className="flex flex-wrap gap-4">
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={airfreightForm.dangerous} onChange={e=>setAirfreightForm({...airfreightForm,dangerous:e.target.checked})} className="w-5 h-5 rounded accent-amber-600"/><span className="text-slate-700 text-sm">Dangerous Goods (+GH₵200)</span></label>
-                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={airfreightForm.temperature} onChange={e=>setAirfreightForm({...airfreightForm,temperature:e.target.checked})} className="w-5 h-5 rounded accent-amber-600"/><span className="text-slate-700 text-sm">Temp Control (+GH₵10/kg)</span></label>
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={airfreightForm.dangerous} onChange={e=>setAirfreightForm({...airfreightForm,dangerous:e.target.checked})} className="w-5 h-5 rounded accent-[#A8794E]"/><span className="text-[#3B241A]/80 text-sm">Dangerous Goods (+$13, converted)</span></label>
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={airfreightForm.temperature} onChange={e=>setAirfreightForm({...airfreightForm,temperature:e.target.checked})} className="w-5 h-5 rounded accent-[#A8794E]"/><span className="text-[#3B241A]/80 text-sm">Temp Control (+$0.65/kg, converted)</span></label>
                   </div>
                 </div>)}
 
@@ -432,10 +621,10 @@ export default function LogisticsPage() {
               {activeTab==="seafreight"&&(
                 <div className="space-y-6">
                   <div><label className={lbl}>Container Type</label>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{[{id:"lcl",n:"LCL",d:"Shared",r:"GH₵25/CBM"},{id:"fcl20",n:"20ft FCL",d:"Full",r:"GH₵2,500"},{id:"fcl40",n:"40ft FCL",d:"Full",r:"GH₵4,500"},{id:"fcl40hc",n:"40ft HC",d:"High cube",r:"GH₵5,200"}].map(o=>(
-                      <label key={o.id} className={`flex flex-col items-center p-3 rounded-xl border-2 cursor-pointer ${seafreightForm.containerType===o.id?"border-pink-500 bg-pink-50":"border-slate-200"}`}>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{[{id:"lcl",n:"LCL",d:"Shared",r:"$25/CBM"},{id:"fcl20",n:"20ft FCL",d:"Full",r:"$2,500"},{id:"fcl40",n:"40ft FCL",d:"Full",r:"$4,500"},{id:"fcl40hc",n:"40ft HC",d:"High cube",r:"$5,200"}].map(o=>(
+                      <label key={o.id} className={`flex flex-col items-center p-3 rounded-xl border-2 cursor-pointer ${seafreightForm.containerType===o.id?"border-[#A8794E] bg-[#F5EBDD]":"border-[#DCCBB5]"}`}>
                         <input type="radio" name="ct2" value={o.id} checked={seafreightForm.containerType===o.id} onChange={e=>setSeafreightForm({...seafreightForm,containerType:e.target.value})} className="sr-only"/>
-                        <span className="font-semibold text-slate-900 text-sm">{o.n}</span><span className="text-[10px] text-slate-500">{o.d}</span><span className={`text-xs font-bold mt-1 ${seafreightForm.containerType===o.id?"text-pink-600":"text-slate-400"}`}>{o.r}</span>
+                        <span className="font-semibold text-[#3B241A] text-sm">{o.n}</span><span className="text-[10px] text-[#3B241A]/60">{o.d}</span><span className={`text-xs font-bold mt-1 ${seafreightForm.containerType===o.id?"text-[#A8794E]":"text-[#3B241A]/50"}`}>{o.r}</span>
                       </label>))}</div></div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><label className={lbl}>Origin Port</label><select value={seafreightForm.originPort} onChange={e=>setSeafreightForm({...seafreightForm,originPort:e.target.value})} className={inp}><option value="Tema">Tema</option><option value="Takoradi">Takoradi</option></select></div>
@@ -446,7 +635,7 @@ export default function LogisticsPage() {
                 </div>)}
 
               <div className="mt-8">
-                <button onClick={calculateQuote} disabled={calculating} className="w-full py-4 rounded-xl bg-emerald-600 text-white font-semibold text-lg hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center gap-2">
+                <button onClick={calculateQuote} disabled={calculating} className="w-full py-4 rounded-xl bg-[#3B241A] text-white font-semibold text-lg hover:bg-[#A8794E] disabled:opacity-50 flex items-center justify-center gap-2">
                   {calculating?<><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"/>Calculating...</>:<><Calculator className="w-5 h-5"/>Calculate Quote</>}
                 </button>
               </div>
@@ -455,22 +644,28 @@ export default function LogisticsPage() {
 
           {/* Quote sidebar */}
           <div className="lg:sticky lg:top-[70px] h-fit self-start">
-            <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden">
-              <div className="bg-slate-900 px-6 py-5 text-white">
+            <div className="bg-white rounded-3xl border border-[#DCCBB5] overflow-hidden">
+              <div className="bg-[#3B241A] px-6 py-5 text-white">
                 <div className="flex items-center gap-3"><CreditCard className="w-6 h-6"/><div><p className="font-display text-xl">Quote Summary</p><p className="text-white/70 text-sm">{currentTab.name}</p></div></div>
               </div>
               <div className="p-6">
                 {quote?(
                   <div className="space-y-4">
-                    {quote.breakdown.map((item,i)=>(<div key={i} className="flex justify-between text-sm"><span className="text-slate-600">{item.label}</span><span className="font-semibold text-slate-900">GH₵{item.amount.toLocaleString()}</span></div>))}
-                    <div className="pt-4 border-t border-slate-200"><div className="flex justify-between"><span className="font-semibold text-slate-900">Total</span><span className="font-display text-2xl text-emerald-600">GH₵{quote.total.toLocaleString()}</span></div></div>
-                    <button onClick={handleCheckout} className="w-full py-3 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800 flex items-center justify-center gap-2">Proceed to Payment <ArrowRight className="w-4 h-4"/></button>
+                    {quote.breakdown.map((item,i)=>(<div key={i} className="flex justify-between text-sm"><span className="text-[#3B241A]/70">{item.label}</span><span className="font-semibold text-[#3B241A]">GH₵{item.amount.toLocaleString()}</span></div>))}
+                    {quoteEta && <p className="text-xs text-[#3B241A]/75 bg-[#F5EBDD] border border-[#DCCBB5] rounded-lg px-3 py-2.5 flex items-center gap-2"><Clock className="w-3.5 h-3.5 shrink-0 text-[#A8794E]" />{quoteEta}</p>}
+                    {quoteWarning && (
+                      <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 flex items-start gap-2">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />{quoteWarning}
+                      </p>
+                    )}
+                    <div className="pt-4 border-t border-[#DCCBB5]"><div className="flex justify-between"><span className="font-semibold text-[#3B241A]">Total</span><span className="font-display text-2xl text-[#A8794E]">GH₵{quote.total.toLocaleString()}</span></div></div>
+                    <button onClick={handleCheckout} disabled={!!quoteWarning} className="w-full py-3 rounded-xl bg-[#3B241A] text-[#F5EBDD] font-semibold hover:bg-[#A8794E] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">{quoteWarning ? "Choose a faster available service" : <>Proceed to Payment <ArrowRight className="w-4 h-4"/></>}</button>
                   </div>
                 ):(
-                  <div className="text-center py-8"><Calculator className="w-12 h-12 text-slate-300 mx-auto mb-3"/><p className="text-slate-500 text-sm">Fill the form and click &quot;Calculate Quote&quot;</p></div>
+                  <div className="text-center py-8"><Calculator className="w-12 h-12 text-[#DCCBB5] mx-auto mb-3"/><p className="text-[#3B241A]/60 text-sm">Fill the form and click &quot;Calculate Quote&quot;</p></div>
                 )}
-                <div className="mt-6 pt-6 border-t border-slate-100 grid grid-cols-2 gap-3 text-center">
-                  {[{i:Shield,l:"Insured"},{i:Clock,l:"Tracked"},{i:PackageCheck,l:"Safe"},{i:Phone,l:"Support"}].map(s=>(<div key={s.l} className="flex flex-col items-center gap-1 p-2"><s.i className="w-5 h-5 text-emerald-600"/><span className="text-[10px] text-slate-500">{s.l}</span></div>))}
+                <div className="mt-6 pt-6 border-t border-[#DCCBB5]/70 grid grid-cols-2 gap-3 text-center">
+                  {[{i:Shield,l:"Insured"},{i:Clock,l:"Tracked"},{i:PackageCheck,l:"Safe"},{i:Phone,l:"Support"}].map(s=>(<div key={s.l} className="flex flex-col items-center gap-1 p-2"><s.i className="w-5 h-5 text-[#A8794E]"/><span className="text-[10px] text-[#3B241A]/60">{s.l}</span></div>))}
                 </div>
               </div>
             </div>
@@ -479,10 +674,18 @@ export default function LogisticsPage() {
       </section>
 
       {/* Contact */}
-      <section className="bg-slate-800 py-16">
+      <section className="bg-[#3B241A] py-16">
         <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-          {[{i:Phone,l:"Call",v:"0261404904",c:"cyan"},{i:MessageCircle,l:"WhatsApp",v:"0257664762",c:"emerald"},{i:Mail,l:"Email",v:"phrimpongkelvin@gmail.com",c:"violet"}].map(s=>(
-            <div key={s.l}><div className={`w-14 h-14 rounded-full bg-${s.c}-500/20 flex items-center justify-center mx-auto mb-4`}><s.i className={`w-6 h-6 text-${s.c}-400`}/></div><p className="text-white font-semibold mb-1">{s.l}</p><p className="text-white/60 text-sm">{s.v}</p></div>
+          {[
+            { i: Phone, l: "Call", v: "0261404904", href: "tel:+233261404904", cls: "bg-[#F5EBDD]/10 text-[#DCCBB5]" },
+            { i: MessageCircle, l: "WhatsApp", v: "0257664762", href: "https://wa.me/233257664762", cls: "bg-[#F5EBDD]/10 text-[#DCCBB5]" },
+            { i: Mail, l: "Email", v: "support@foundersfootsteps.com", href: "mailto:support@foundersfootsteps.com", cls: "bg-[#F5EBDD]/10 text-[#DCCBB5]" },
+          ].map((x) => (
+            <a key={x.l} href={x.href} className="group">
+              <div className={`w-14 h-14 rounded-full ${x.cls} flex items-center justify-center mx-auto mb-4 transition-transform group-hover:scale-110`}><x.i className="w-6 h-6" /></div>
+              <p className="text-[#F5EBDD] font-semibold mb-1">{x.l}</p>
+              <p className="text-[#DCCBB5]/70 text-sm">{x.v}</p>
+            </a>
           ))}
         </div>
       </section>
@@ -490,19 +693,19 @@ export default function LogisticsPage() {
       {/* Checkout Modal */}
       {showCheckout&&!done&&(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm" onClick={()=>setShowCheckout(false)}/>
+          <div className="absolute inset-0 bg-[#3B241A]/70 backdrop-blur-sm" onClick={()=>setShowCheckout(false)}/>
           <div className="relative bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-              <div><p className="text-[10px] uppercase tracking-[0.28em] text-emerald-600 font-semibold">Checkout</p><h3 className="font-display text-xl text-slate-900">{currentTab.name}</h3></div>
-              <button onClick={()=>setShowCheckout(false)} className="p-2 rounded-lg hover:bg-slate-100">✕</button>
+            <div className="sticky top-0 z-10 bg-white border-b border-[#DCCBB5] px-6 py-4 flex items-center justify-between">
+              <div><p className="text-[10px] uppercase tracking-[0.28em] text-[#A8794E] font-semibold">Checkout</p><h3 className="font-display text-xl text-[#3B241A]">{currentTab.name}</h3></div>
+              <button onClick={()=>setShowCheckout(false)} className="p-2 rounded-lg hover:bg-[#DCCBB5]/50">✕</button>
             </div>
             <form onSubmit={submitPayment} className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-3"><input required placeholder="First name" value={form.firstName} onChange={e=>setForm({...form,firstName:e.target.value})} className={inp}/><input required placeholder="Last name" value={form.lastName} onChange={e=>setForm({...form,lastName:e.target.value})} className={inp}/></div>
               <input required type="email" placeholder="Email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} className={inp}/>
               <input required type="tel" placeholder="Phone" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} className={inp}/>
               <input placeholder="Company (optional)" value={form.company} onChange={e=>setForm({...form,company:e.target.value})} className={inp}/>
-              {quote&&<div className="bg-slate-50 rounded-xl p-4 flex justify-between font-display text-lg"><span>Total</span><span className="text-emerald-600">GH₵{quote.total.toLocaleString()}</span></div>}
-              <button type="submit" className="w-full py-4 rounded-xl bg-emerald-600 text-white font-semibold text-lg hover:bg-emerald-700 flex items-center justify-center gap-2"><CreditCard className="w-5 h-5"/>Pay with Paystack</button>
+              {quote&&<div className="bg-[#F5EBDD] rounded-xl p-4 flex justify-between font-display text-lg"><span>Total</span><span className="text-[#A8794E]">GH₵{quote.total.toLocaleString()}</span></div>}
+              <button type="submit" className="w-full py-4 rounded-xl bg-[#3B241A] text-white font-semibold text-lg hover:bg-[#A8794E] flex items-center justify-center gap-2"><CreditCard className="w-5 h-5"/>Pay with Paystack</button>
             </form>
           </div>
         </div>)}
@@ -513,12 +716,12 @@ export default function LogisticsPage() {
       {/* Checkout modal */}
       {done&&(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/80"/>
+          <div className="absolute inset-0 bg-[#3B241A]/80"/>
           <div className="relative bg-white rounded-3xl p-10 max-w-md text-center shadow-2xl">
-            <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-5"><CheckCircle className="w-10 h-10 text-emerald-600"/></div>
-            <h3 className="font-display text-2xl text-slate-900 mb-2">Booking Confirmed!</h3>
-            <p className="text-slate-600 mb-2">{currentTab.name}</p>
-            <p className="font-display text-3xl text-emerald-600 mb-6">GH₵{quote?.total.toLocaleString()}</p>
+            <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-5"><CheckCircle className="w-10 h-10 text-[#A8794E]"/></div>
+            <h3 className="font-display text-2xl text-[#3B241A] mb-2">Booking Confirmed!</h3>
+            <p className="text-[#3B241A]/70 mb-2">{currentTab.name}</p>
+            <p className="font-display text-3xl text-[#A8794E] mb-6">GH₵{quote?.total.toLocaleString()}</p>
             {trackingNo ? (
               <div className="bg-[#F5EBDD] border border-[#DCCBB5] rounded-2xl p-4 mb-5">
                 <p className="text-[10px] uppercase tracking-[0.2em] text-[#A8794E] font-bold mb-1">Your tracking number</p>
@@ -530,18 +733,18 @@ export default function LogisticsPage() {
                 Your booking is confirmed. Tracking will be available shortly — check your email.
               </div>
             )}
-            <div className="bg-slate-50 rounded-2xl p-4 mb-6"><NotifyStatus email={form.email} phone={form.phone}/></div>
-            <button onClick={()=>{setDone(false);setShowCheckout(false);setQuote(null);setTrackingNo("");}} className="px-6 py-3 rounded-full bg-slate-900 text-white font-semibold">Done</button>
+            <div className="bg-[#F5EBDD] rounded-2xl p-4 mb-6"><NotifyStatus email={form.email} phone={form.phone}/></div>
+            <button onClick={()=>{setDone(false);setShowCheckout(false);setQuote(null);setTrackingNo("");}} className="px-6 py-3 rounded-full bg-[#3B241A] text-white font-semibold">Done</button>
           </div>
         </div>)}
     <PolicySection
         heading="How delivery pricing works"
         intro="Every quote is itemised before you confirm, so you never accept a total you haven't seen broken down."
         items={[
-          { term: "How the price is built", detail: "A base delivery fee based on your pickup and drop-off zone is combined with weight and item count. The calculator then lists each addition as its own line so you can see exactly what you're paying for." },
-          { term: "Same-day delivery", detail: "Same-day and next-day delivery covers all 16 regions of Ghana. Same-day slots depend on distance and dispatch cut-off — where same-day isn't possible you're told before you book." },
-          { term: "Cargo insurance", detail: "Optional. On domestic shipments it adds 5% of the delivery fee. On the Cargo Insurance tab, cover is priced at 2% (Basic), 3.5% (Standard) or 5% (Premium) of the declared value." },
-          { term: "Fragile items", detail: "Handling for fragile goods is a flat GH₵20 per item, shown as its own line on the breakdown." },
+          { term: "Priced on the real road distance", detail: "Domestic quotes are calculated from the actual road distance between your pickup and delivery regions (routed distance, shown on the quote), plus weight and service speed. Short trips cost less than cross-country ones — there are no flat national zones." },
+          { term: "Same-day & next-day — all 16 regions", detail: "Same-day and next-day delivery covers all 16 regions of Ghana. Same-day slots depend on distance (up to 150 km) and our 2:00pm dispatch cut-off — where same-day isn't possible, the quote tells you before you book and offers the fastest available service instead." },
+          { term: "International prices & exchange rate", detail: "Air and sea freight are priced in USD, the currency carriers charge in, and converted at the live USD→GHS rate shown on your quote. If the rate moves, your cedi total moves with it — transparently, line by line." },
+          { term: "Fragile & handling — assessed, not flat-rated", detail: "We score every shipment from what it is (glass, electronics, liquids…), how it's packed, its declared value, its weight and how far it travels. Well-packed goods pay little or nothing extra; unboxed glassware on a long journey pays more — and we offer to pack it properly instead. Insurance (+5% domestic, 3.5% international) is recommended automatically for high-value or high-risk items." },
         ]}
         note={<>Insurance is opt-in — tick it when you need cover for the declared value. We recommend it for electronics, glass and machinery.</>}
       />
@@ -554,7 +757,7 @@ export default function LogisticsPage() {
 // about milestones, statuses or the API contract.
 function TrackShipmentSection() {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+    <div className="bg-white rounded-2xl border border-[#DCCBB5] p-6">
       <div className="mb-5">
         <p className="text-[10px] uppercase tracking-[0.28em] text-[#A8794E] font-semibold mb-1.5">
           Real-time tracking
