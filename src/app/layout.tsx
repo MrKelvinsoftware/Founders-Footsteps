@@ -1,9 +1,23 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import LayoutShell from "@/components/LayoutShell";
 import PaystackPreloader from "@/components/PaystackPreloader";
+
+/**
+ * Browser chrome + mobile browser theming.
+ *
+ * `themeColor` colours the Safari/Chrome address bar and the Android status
+ * bar so the app matches the brown/cream brand instead of defaulting to
+ * white. Previously the site shipped no viewport export at all, so mobile
+ * visitors saw a jarring white bar above the brown header.
+ */
+export const viewport: Viewport = {
+  themeColor: "#3B241A",
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   title: {

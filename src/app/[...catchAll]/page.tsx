@@ -1,13 +1,38 @@
-import Link from "next/link";
-import { ArrowRight, Home } from "lucide-react";
-export default async function CatchAll({ params }: { params: Promise<{ catchAll: string[] }> }) {
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+/**
+ * Catch-all for unmatched URLs.
+ *
+ * IMPORTANT: this route must call `notFound()`. It used to *render* a 404
+ * screen while still responding with HTTP 200, which is a "soft 404":
+ *
+ *   • Google Search Console flags soft 404s and refuses to drop the dead URLs
+ *     from the index, polluting crawl budget across the whole site.
+ *   • Browsers/HTTP clients could not distinguish a real page from a miss, so
+ *     link checkers, uptime monitors and scrapers all reported 200 OK.
+ *   • Requests for missing static assets (/favicon.ico, stray .js, …) returned
+ *     a full HTML document, masking genuine breakage.
+ *
+ * Rendering the branded screen is delegated to src/app/not-found.tsx, which
+ * the framework serves with a correct 404 status.
+ */
+export const metadata: Metadata = {
+  title: "Page not found",
+  robots: { index: false, follow: false },
+};
+
+export default async function CatchAll({
+  params,
+}: {
+  params: Promise<{ catchAll: string[] }>;
+}) {
+  // Read the path so the unmatched segments stay visible in server logs and
+  // so the promise is consumed (Next 16 params are async), then hand off to
+  // the shared not-found boundary for a genuine 404 response.
   const { catchAll } = await params;
-  const path = "/" + catchAll.join("/");
-  return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-10">
-      <h1 className="font-display text-6xl mb-4">404</h1>
-      <p className="text-slate-400 mb-2">The page at <code className="bg-white/5 px-2 py-0.5 rounded">{path}</code> doesn&apos;t exist yet.</p>
-      <Link href="/" className="mt-6 px-5 py-3 rounded-lg bg-white text-slate-900 font-semibold inline-flex items-center gap-2 hover:bg-blue-50"><Home className="w-4 h-4" /> Back to home <ArrowRight className="w-4 h-4" /></Link>
-    </div>
-  );
+  if (process.env.NODE_ENV !== "production") {
+    console.warn(`[404] /${(catchAll ?? []).join("/")}`);
+  }
+  notFound();
 }

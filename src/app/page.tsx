@@ -8,7 +8,8 @@ import HowItWorks from "@/components/home/HowItWorks";
 import ShowcaseRail from "@/components/home/ShowcaseRail";
 import ScrollProgress from "@/components/home/ScrollProgress";
 import Reveal from "@/components/anim/Reveal";
-import ParticleSilhouette from "@/components/anim/ParticleSilhouette";
+// Lazy: three.js (~571 KB) is only fetched once the section nears the viewport.
+import ParticleSilhouette from "@/components/anim/ParticleSilhouetteLazy";
 import { getCatalogue } from "@/lib/catalogue";
 import { categories } from "@/lib/products";
 
