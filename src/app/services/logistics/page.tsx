@@ -13,6 +13,7 @@ import NotifyStatus from "@/components/NotifyStatus";
 import ServiceInfoBanner from "@/components/ServiceInfoBanner";
 import LiveGlobe from "@/components/LiveGlobe";
 import PolicySection from "@/components/PolicySection";
+import ShipmentTracker from "@/components/tracking/ShipmentTracker";
 
 const STORAGE_KEY = "ff_logistics_cms";
 
@@ -58,6 +59,8 @@ export default function LogisticsPage() {
   const [checkoutData, setCheckoutData] = useState<Record<string, unknown> | null>(null);
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "", company: "" });
   const [done, setDone] = useState(false);
+  // Tracking number issued by /api/shipments/book after payment is verified.
+  const [trackingNo, setTrackingNo] = useState("");
   const [calculating, setCalculating] = useState(false);
   const [quote, setQuote] = useState<{ total: number; breakdown: { label: string; amount: number }[] } | null>(null);
 
@@ -183,14 +186,75 @@ export default function LogisticsPage() {
       name: `${form.firstName} ${form.lastName}`.trim(),
       onSuccess: async (reference) => {
         const tabConfig = tabs.find(t => t.id === activeTab);
+
+        // ── 1. Create a trackable shipment (server-verified) ──────────────
+        // This was the missing step: bookings used to record an order for the
+        // admin but never created a shipment, so no tracking number existed
+        // and /track could only ever return 404.
+        const shipmentType: "domestic" | "sea" | "air" =
+          activeTab === "airfreight" ? "air"
+          : activeTab === "seafreight" ? "sea"
+          : activeTab === "international" ? (internationalForm.shippingMethod === "sea" ? "sea" : "air")
+          : "domestic";
+
+        let origin = "Accra, Ghana";
+        let destination = "";
+        let description = tabConfig?.name ?? "Freight shipment";
+
+        if (activeTab === "domestic") {
+          origin = domesticForm.pickupRegion;
+          destination = domesticForm.deliveryRegion;
+          const svc = domesticForm.serviceType === "sameDay" ? "Same-day" : domesticForm.serviceType === "nextDay" ? "Next-day" : "Standard";
+          description = `${svc} delivery · ${domesticForm.weight || "1"} kg`;
+        } else if (activeTab === "international") {
+          destination = [internationalForm.destinationCountry, internationalForm.destinationCity].filter(Boolean).join(", ");
+          const mode = internationalForm.shippingMethod === "sea" ? "Sea" : "Air";
+          description = `${mode} freight · ${internationalForm.contents || "General cargo"}`;
+        } else if (activeTab === "airfreight") {
+          origin = airfreightForm.origin;
+          destination = airfreightForm.destination;
+          description = `Air freight · ${airfreightForm.serviceLevel}${airfreightForm.weight ? ` · ${airfreightForm.weight} kg` : ""}`;
+        } else if (activeTab === "seafreight") {
+          origin = seafreightForm.originPort;
+          destination = seafreightForm.destinationPort;
+          description = `Sea freight · ${seafreightForm.containerType.toUpperCase()} · ${seafreightForm.incoterms}`;
+        }
+
+        let issued = "";
+        try {
+          const res = await fetch("/api/shipments/book", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              reference,
+              type: shipmentType,
+              customer: { firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone },
+              origin,
+              destination,
+              description,
+              weight: domesticForm.weight || internationalForm.weight || undefined,
+              serviceLabel: tabConfig?.name,
+              amountGHS: quote.total,
+            }),
+          });
+          const json = await res.json();
+          if (json.ok && json.data?.trackingNumber) issued = json.data.trackingNumber;
+          else console.error("[LOGISTICS] shipment creation failed:", json.error);
+        } catch (e) {
+          console.error("[LOGISTICS] shipment request failed:", e);
+        }
+
+        // ── 2. Record the order for the admin, carrying the tracking number ─
         await addSubmission({
           type: "logistics",
           total: quote.total,
           currency: "GHS",
           customer: { firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone },
-          summary: `${tabConfig?.name} - GH₵${quote.total.toLocaleString()}`,
-          payload: { ...checkoutData, company: form.company, reference },
+          summary: `${tabConfig?.name} - GH₵${quote.total.toLocaleString()}${issued ? ` · ${issued}` : ""}`,
+          payload: { ...checkoutData, company: form.company, reference, trackingNumber: issued },
         });
+
+        setTrackingNo(issued);
         setDone(true);
       },
     });
@@ -455,8 +519,19 @@ export default function LogisticsPage() {
             <h3 className="font-display text-2xl text-slate-900 mb-2">Booking Confirmed!</h3>
             <p className="text-slate-600 mb-2">{currentTab.name}</p>
             <p className="font-display text-3xl text-emerald-600 mb-6">GH₵{quote?.total.toLocaleString()}</p>
+            {trackingNo ? (
+              <div className="bg-[#F5EBDD] border border-[#DCCBB5] rounded-2xl p-4 mb-5">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-[#A8794E] font-bold mb-1">Your tracking number</p>
+                <p className="font-mono text-xl font-black text-[#3B241A] tracking-wider">{trackingNo}</p>
+                <p className="text-xs text-[#3B241A]/65 mt-1.5">Sent to {form.email} — track it any time at <a className="font-semibold text-[#A8794E] underline" href={`/track?tracking=${trackingNo}`}>/track</a></p>
+              </div>
+            ) : (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5 text-xs text-amber-800">
+                Your booking is confirmed. Tracking will be available shortly — check your email.
+              </div>
+            )}
             <div className="bg-slate-50 rounded-2xl p-4 mb-6"><NotifyStatus email={form.email} phone={form.phone}/></div>
-            <button onClick={()=>{setDone(false);setShowCheckout(false);setQuote(null);}} className="px-6 py-3 rounded-full bg-slate-900 text-white font-semibold">Done</button>
+            <button onClick={()=>{setDone(false);setShowCheckout(false);setQuote(null);setTrackingNo("");}} className="px-6 py-3 rounded-full bg-slate-900 text-white font-semibold">Done</button>
           </div>
         </div>)}
     <PolicySection
@@ -474,121 +549,23 @@ export default function LogisticsPage() {
   );
 }
 
-// ── Inline shipment tracker embedded in the Logistics page ─────────────────
+// ── Track Shipment tab ─────────────────────────────────────────────────────
+// Delegates to the shared tracker so this tab and /track can never disagree
+// about milestones, statuses or the API contract.
 function TrackShipmentSection() {
-  const [trackingInput, setTrackingInput] = useState("");
-  const [shipment, setShipment] = useState<Record<string, unknown> | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const search = async () => {
-    const q = trackingInput.trim().toUpperCase();
-    if (!q) return;
-    setLoading(true); setError("");
-    try {
-      const res = await fetch(`/api/shipments?tracking=${encodeURIComponent(q)}`);
-      const d = await res.json();
-      if (d.ok) setShipment(d.data);
-      else { setShipment(null); setError("No shipment found with that tracking number. Please check and try again."); }
-    } catch {
-      setError("Network error. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="container mx-auto px-4 py-12 max-w-2xl">
-      <div className="text-center mb-8">
-        <PackageCheck className="w-10 h-10 text-emerald-600 mx-auto mb-3" />
-        <h2 className="text-2xl font-bold text-slate-900 mb-1">Track Your Shipment</h2>
-        <p className="text-slate-500 text-sm">Enter your tracking number to see real-time updates on your delivery.</p>
+    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="mb-5">
+        <p className="text-[10px] uppercase tracking-[0.28em] text-[#A8794E] font-semibold mb-1.5">
+          Real-time tracking
+        </p>
+        <h2 className="font-display text-2xl font-black text-[#3B241A]">Track Your Shipment</h2>
+        <p className="text-sm text-[#3B241A]/70 mt-1">
+          Enter the tracking number from your confirmation email to see exactly where your
+          air or sea shipment is right now.
+        </p>
       </div>
-
-      {/* Search */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 mb-5">
-        <div className="flex gap-3">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              value={trackingInput}
-              onChange={e => setTrackingInput(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && search()}
-              placeholder="e.g. DOM240826-001 or SM024T…"
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 text-slate-900 text-sm font-mono uppercase placeholder:normal-case"
-            />
-          </div>
-          <button
-            onClick={search}
-            disabled={loading}
-            className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center gap-2 disabled:opacity-50 transition-colors"
-          >
-            {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-            Track
-          </button>
-        </div>
-        <p className="text-xs text-slate-400 mt-2 text-center">Your tracking number was emailed when the shipment was created</p>
-      </div>
-
-      {error && (
-        <div className="flex items-start gap-2.5 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm mb-5">
-          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />{error}
-        </div>
-      )}
-
-      {shipment && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <div>
-              <p className="text-xs text-slate-500 mb-0.5">Tracking number</p>
-              <p className="font-mono font-bold text-slate-900">{String(shipment.trackingNumber)}</p>
-            </div>
-            <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold capitalize">
-              {String(shipment.currentStatus).replace(/_/g, " ")}
-            </span>
-          </div>
-          <div className="p-5 space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-slate-500">From</span><span className="font-medium text-slate-900">{String(shipment.origin)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">To</span><span className="font-medium text-slate-900">{String(shipment.destination)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">Type</span><span className="font-medium text-slate-900 capitalize">{String(shipment.type)}</span></div>
-            {Boolean(shipment.estimatedDelivery) && <div className="flex justify-between"><span className="text-slate-500">Est. delivery</span><span className="font-medium text-slate-900">{String(shipment.estimatedDelivery)}</span></div>}
-          </div>
-          {Array.isArray(shipment.events) && (shipment.events as Array<Record<string, unknown>>).length > 0 && (
-            <div className="border-t border-slate-100 p-5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-3">Timeline</p>
-              <div className="space-y-3">
-                {(shipment.events as Array<Record<string, unknown>>).slice().reverse().map((ev, i) => (
-                  <div key={i} className="flex gap-3 text-sm">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0" />
-                    <div>
-                      <p className="font-medium text-slate-900 capitalize">{String(ev.status).replace(/_/g, " ")}</p>
-                      <p className="text-slate-500 text-xs">{String(ev.location)} · {new Date(String(ev.timestamp)).toLocaleString()}</p>
-                      {Boolean(ev.description) && <p className="text-slate-500 text-xs mt-0.5">{String(ev.description)}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {!shipment && !error && (
-        <div className="text-center py-8 text-slate-400 text-sm">
-          <p>Enter a tracking number above to get started.</p>
-          <p className="mt-1">Prefixes: <span className="font-mono">DOM</span> (domestic) · <span className="font-mono">SM0</span> (sea) · <span className="font-mono">AF0</span> (air)</p>
-        </div>
-      )}
-
-      <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-        <a href="tel:+233261404904" className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-slate-900 text-white font-semibold text-sm hover:bg-blue-600 transition-colors">
-          <Phone className="w-4 h-4" /> Call 0261404904
-        </a>
-        <a href="https://wa.me/233257664762" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">
-          <MessageCircle className="w-4 h-4" /> WhatsApp Support
-        </a>
-      </div>
+      <ShipmentTracker variant="inline" />
     </div>
   );
 }
