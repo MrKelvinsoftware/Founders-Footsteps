@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import { 
   Truck, Package, Globe, MapPin, Shield, CheckCircle, ArrowRight, 
   Plane, Ship, Clock, Calculator, Phone, Mail,
@@ -14,7 +15,7 @@ import ServiceInfoBanner from "@/components/ServiceInfoBanner";
 import LiveGlobe from "@/components/LiveGlobe";
 import PolicySection from "@/components/PolicySection";
 import ShipmentTracker from "@/components/tracking/ShipmentTracker";
-import { REGION_NAMES, estimateRoute, type RouteEstimate } from "@/lib/logistics/geo";
+import { REGION_NAMES, estimateRoute, townsOf, type RouteEstimate } from "@/lib/logistics/geo";
 import {
   quoteDomestic, quoteInternational, assessFragility, checkEligibility,
   speedLabel, ghs,
@@ -77,11 +78,33 @@ export default function LogisticsPage() {
   const [quoteEtaDate, setQuoteEtaDate] = useState("");
 
   const [domesticForm, setDomesticForm] = useState({
-    serviceType: "sameDay" as DomesticSpeed, pickupRegion: "Greater Accra", pickupAddress: "", deliveryRegion: "Greater Accra", deliveryAddress: "",
+    serviceType: "sameDay" as DomesticSpeed, pickupRegion: "Greater Accra", pickupTown: "", pickupAddress: "", deliveryRegion: "Greater Accra", deliveryTown: "", deliveryAddress: "",
     weight: "", items: "1", pickupDate: "", insurance: false,
     // Fragility is assessed from these — not a flat per-item fee.
     itemCategory: "general" as ItemCategory, packaging: "sturdy" as Packaging, declaredValue: "",
   });
+
+  // A chosen town beats the region for routing, so Tema→Kumasi prices from
+  // Tema rather than from the Greater Accra capital.
+  const pickupPlace = domesticForm.pickupTown || domesticForm.pickupRegion;
+  const deliveryPlace = domesticForm.deliveryTown || domesticForm.deliveryRegion;
+  const pickupTowns = townsOf(domesticForm.pickupRegion);
+  const deliveryTowns = townsOf(domesticForm.deliveryRegion);
+
+  // ── Checkout: never ask a signed-in customer to retype themselves ───────
+  // Only fills empty fields (`||`) so it never overwrites something the
+  // customer has already edited in this session.
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!user) return;
+    setForm((f) => ({
+      ...f,
+      firstName: f.firstName || user.firstName || "",
+      lastName: f.lastName || user.lastName || "",
+      email: f.email || user.email || "",
+      phone: f.phone || user.phone || "",
+    }));
+  }, [user]);
   const [internationalForm, setInternationalForm] = useState({
     shippingMethod: "air", destinationRegion: "europe", destinationCountry: "United Kingdom", destinationCity: "",
     weight: "", declaredValue: "", contents: "", insurance: true, customsClearance: true,
@@ -113,7 +136,7 @@ export default function LogisticsPage() {
   // Road distance + drive time between the selected regions. Shows the
   // geometric estimate instantly, then upgrades to the real routed distance.
   useEffect(() => {
-    const local = estimateRoute(domesticForm.pickupRegion, domesticForm.deliveryRegion);
+    const local = estimateRoute(pickupPlace, deliveryPlace);
     if (local) {
       setRouteInfo(local);
       setRouteSource("estimate");
@@ -121,7 +144,7 @@ export default function LogisticsPage() {
     if (domesticForm.pickupRegion === domesticForm.deliveryRegion) return;
     let alive = true;
     const t = setTimeout(() => {
-      fetch(`/api/logistics/route?from=${encodeURIComponent(domesticForm.pickupRegion)}&to=${encodeURIComponent(domesticForm.deliveryRegion)}`)
+      fetch(`/api/logistics/route?from=${encodeURIComponent(pickupPlace)}&to=${encodeURIComponent(deliveryPlace)}`)
         .then((r) => r.json())
         .then((d) => {
           if (alive && d.ok && d.data) {
@@ -133,7 +156,7 @@ export default function LogisticsPage() {
     }, 350);
     return () => { alive = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [domesticForm.pickupRegion, domesticForm.deliveryRegion]);
+  }, [pickupPlace, deliveryPlace]);
 
   // Load admin pricing from localStorage CMS
   useEffect(() => {
@@ -151,7 +174,7 @@ export default function LogisticsPage() {
 
       if (activeTab === "domestic") {
         // Real road distance (OSRM) with a labelled geometric fallback.
-        const route = routeInfo ?? estimateRoute(domesticForm.pickupRegion, domesticForm.deliveryRegion);
+        const route = routeInfo ?? estimateRoute(pickupPlace, deliveryPlace);
         if (!route) {
           breakdown.push({ label: "Delivery", amount: 0 });
         } else {
@@ -298,8 +321,8 @@ export default function LogisticsPage() {
         let description = tabConfig?.name ?? "Freight shipment";
 
         if (activeTab === "domestic") {
-          origin = domesticForm.pickupRegion;
-          destination = domesticForm.deliveryRegion;
+          origin = pickupPlace;
+          destination = deliveryPlace;
           const svc = domesticForm.serviceType === "sameDay" ? "Same-day" : domesticForm.serviceType === "nextDay" ? "Next-day" : "Standard";
           description = `${svc} delivery · ${domesticForm.weight || "1"} kg`;
         } else if (activeTab === "international") {
@@ -436,7 +459,9 @@ export default function LogisticsPage() {
                       </label>))}</div></div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><label className={lbl}>Pickup Region</label><select value={domesticForm.pickupRegion} onChange={e=>setDomesticForm({...domesticForm,pickupRegion:e.target.value})} className={inp}>{ghanaRegions.map(r=><option key={r}>{r}</option>)}</select></div>
+                    <div><label className={lbl}>Pickup Town</label><select value={domesticForm.pickupTown} onChange={e=>setDomesticForm({...domesticForm,pickupTown:e.target.value})} className={inp}><option value="">Any town in region</option>{pickupTowns.map(t=><option key={t.name}>{t.name}</option>)}</select></div>
                     <div><label className={lbl}>Delivery Region</label><select value={domesticForm.deliveryRegion} onChange={e=>setDomesticForm({...domesticForm,deliveryRegion:e.target.value})} className={inp}>{ghanaRegions.map(r=><option key={r}>{r}</option>)}</select></div>
+                    <div><label className={lbl}>Delivery Town</label><select value={domesticForm.deliveryTown} onChange={e=>setDomesticForm({...domesticForm,deliveryTown:e.target.value})} className={inp}><option value="">Any town in region</option>{deliveryTowns.map(t=><option key={t.name}>{t.name}</option>)}</select></div>
                     <div><label className={lbl}>Pickup Address</label><input placeholder="Street, landmark, city" value={domesticForm.pickupAddress} onChange={e=>setDomesticForm({...domesticForm,pickupAddress:e.target.value})} className={inp}/></div>
                     <div><label className={lbl}>Delivery Address</label><input placeholder="Street, landmark, city" value={domesticForm.deliveryAddress} onChange={e=>setDomesticForm({...domesticForm,deliveryAddress:e.target.value})} className={inp}/></div>
                   </div>
@@ -447,7 +472,7 @@ export default function LogisticsPage() {
                   </div>
                   {/* Route intelligence — real road distance + eligibility, before pricing */}
                   {(() => {
-                    const route = routeInfo ?? estimateRoute(domesticForm.pickupRegion, domesticForm.deliveryRegion);
+                    const route = routeInfo ?? estimateRoute(pickupPlace, deliveryPlace);
                     if (!route) return null;
                     const elig = checkEligibility(domesticForm.serviceType, route, domesticForm.pickupDate);
                     const risk = assessFragility({

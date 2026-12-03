@@ -43,17 +43,25 @@ const BASE_FEE: Record<DomesticSpeed, number> = {
   standard: 25,
 };
 
-/** First kilograms included in the base fee, per item. */
-const INCLUDED_KG = 2;
+/**
+ * First kilograms included in the base fee, per item.
+ * Raised from 2kg to 10kg: a delivery van carries that without extra effort,
+ * so the common 5–8kg parcel no longer attracts a weight line at all.
+ */
+const INCLUDED_KG = 10;
 /** Extra-weight rate per kg beyond the included allowance (GH₵/kg). */
 const EXTRA_KG_RATE: Record<DomesticSpeed, number> = {
-  sameDay: 6,
-  nextDay: 4.5,
-  standard: 3.5,
+  sameDay: 3,
+  nextDay: 2.5,
+  standard: 2,
 };
 
-/** Fuel & road levy applied to the distance charge only (transparent line). */
-export const FUEL_LEVY_PCT = 8;
+/**
+ * Fuel & road levy removed — it was an 8% line the customer could not act on
+ * and it sat on top of a distance charge that already prices fuel in.
+ * (Kept as a zero constant only so any lingering import still resolves.)
+ */
+export const FUEL_LEVY_PCT = 0;
 
 /** Insurance premium on the delivery fee when selected. */
 export const DOMESTIC_INSURANCE_PCT = 5;
@@ -246,6 +254,8 @@ export type DomesticQuote = {
   total: number;
   breakdown: BreakdownLine[];
   eligibility: ServiceEligibility;
+  /** Service level actually charged (may differ from the one requested). */
+  effectiveSpeed: DomesticSpeed;
   fragility: FragilityAssessment & { handlingFee: number };
   distanceKm: number;
   driveHours: number;
@@ -353,28 +363,38 @@ export function quoteDomestic(input: DomesticQuoteInput): DomesticQuote {
 
   const eligibility = checkEligibility(speed, route, input.pickupDate, now);
 
+  // ── Never charge for a service that will not happen ─────────────────────
+  // If same-day is too far, past the cut-off, or not booked for today, we
+  // must not bill a same-day dispatch fee. Price the service that will
+  // actually be performed instead, and keep `eligibility` so the UI can say
+  // why the selection changed.
+  const effectiveSpeed: DomesticSpeed = eligibility.eligible
+    ? speed
+    : (eligibility.suggest ?? "standard");
+
   const breakdown: BreakdownLine[] = [];
 
   // 1. Base dispatch fee (per shipment, not per item)
-  breakdown.push({ label: `${speedLabel(speed)} dispatch fee`, amount: BASE_FEE[speed] });
+  breakdown.push({
+    label: `${speedLabel(effectiveSpeed)} dispatch fee`,
+    amount: BASE_FEE[effectiveSpeed],
+  });
 
   // 2. Distance charge — the honest cost driver
-  const distanceCharge = Math.round(route.roadKm * PER_KM[speed]);
+  const distanceCharge = Math.round(route.roadKm * PER_KM[effectiveSpeed]);
   breakdown.push({
-    label: `Distance · ${Math.round(route.roadKm)} km × GH₵${PER_KM[speed].toFixed(2)}`,
+    label: `Distance · ${Math.round(route.roadKm)} km × GH₵${PER_KM[effectiveSpeed].toFixed(2)}`,
     amount: distanceCharge,
   });
 
-  // 3. Fuel & road levy on the distance charge only
-  const fuel = Math.round(distanceCharge * (FUEL_LEVY_PCT / 100));
-  breakdown.push({ label: `Fuel & road levy (${FUEL_LEVY_PCT}%)`, amount: fuel });
+  // 3. Fuel & road levy — removed (was an unactionable 8% on top).
 
   // 4. Extra weight beyond the included allowance (total shipment weight)
   const chargeableKg = Math.max(0, weight - INCLUDED_KG * items);
   if (chargeableKg > 0) {
     breakdown.push({
       label: `Extra weight · ${chargeableKg.toFixed(1)} kg`,
-      amount: Math.round(chargeableKg * EXTRA_KG_RATE[speed]),
+      amount: Math.round(chargeableKg * EXTRA_KG_RATE[effectiveSpeed]),
     });
   }
 
@@ -413,6 +433,8 @@ export function quoteDomestic(input: DomesticQuoteInput): DomesticQuote {
     total,
     breakdown,
     eligibility,
+    /** The service actually priced — differs from `speed` when downgraded. */
+    effectiveSpeed,
     fragility: { ...assessment, handlingFee: handling },
     distanceKm: route.roadKm,
     driveHours: route.driveHours,

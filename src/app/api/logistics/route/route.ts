@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import {
   estimateRoute,
-  regionByName,
+  placeCoords,
   formatDriveTime,
   transitDaysFor,
   type RouteEstimate,
@@ -32,12 +32,16 @@ export async function GET(req: NextRequest) {
   const from = searchParams.get("from") ?? "";
   const to = searchParams.get("to") ?? "";
 
-  const fromRegion = regionByName(from);
-  const toRegion = regionByName(to);
+  // Accepts a region, a regional capital, or any town in our Ghana dataset.
+  const fromCoords = placeCoords(from);
+  const toCoords = placeCoords(to);
 
-  if (!fromRegion || !toRegion) {
+  if (!fromCoords || !toCoords) {
     return Response.json(
-      { ok: false, error: "Unknown region. Pick two of Ghana's 16 regions." },
+      {
+        ok: false,
+        error: "We don't cover that location yet — pick a region or one of its towns.",
+      },
       { status: 400 },
     );
   }
@@ -60,7 +64,7 @@ export async function GET(req: NextRequest) {
   try {
     const url =
       `https://router.project-osrm.org/route/v1/driving/` +
-      `${fromRegion.coords.lng},${fromRegion.coords.lat};${toRegion.coords.lng},${toRegion.coords.lat}` +
+      `${fromCoords.lng},${fromCoords.lat};${toCoords.lng},${toCoords.lat}` +
       `?overview=false&steps=false`;
 
     const res = await fetch(url, {
