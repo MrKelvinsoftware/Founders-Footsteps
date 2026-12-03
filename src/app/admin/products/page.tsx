@@ -132,6 +132,34 @@ export default function AdminProductsPage() {
     setDrawerOpen(true);
   };
 
+  /**
+   * Quick stock increment/decrement — no full editor needed.
+   *
+   * The admin clicks + or − directly on the card. The product data, images
+   * and everything else stay the same — only inStock changes. So restocking
+   * never requires re-uploading photos or re-entering descriptions.
+   */
+  const adjustStock = async (product: Product, delta: number) => {
+    const updated: Product = {
+      ...product,
+      inStock: Math.max(0, (product.inStock ?? 0) + delta),
+    };
+
+    // If it's a custom product, update it in the custom list.
+    // If it's a seed product, create a custom override with just the new stock.
+    const isCustom = custom.some((c) => c.id === product.id);
+    let newCustom: Product[];
+    if (isCustom) {
+      newCustom = custom.map((c) => (c.id === product.id ? updated : c));
+    } else {
+      newCustom = [updated, ...custom];
+    }
+
+    setCustom(newCustom);
+    await saveToServer(newCustom, hidden);
+    flash(`${product.name}: stock → ${updated.inStock}`);
+  };
+
   const openEdit = (p: Product) => {
     setForm({
       id: p.id,
@@ -283,8 +311,36 @@ export default function AdminProductsPage() {
                   <p className="text-sm font-semibold text-slate-900 line-clamp-1 mt-0.5">{p.name}</p>
                   <div className="flex items-center justify-between mt-2">
                     <span className="font-display text-base text-orange-600">GH₵{parseFloat(p.price).toLocaleString()}</span>
-                    <span className="text-[11px] text-slate-500">Stock {p.inStock ?? 0}</span>
+                    <div className="flex items-center gap-1.5">
+                      {/* Quick stock adjustment — no need to open the full editor */}
+                      <button
+                        onClick={(e) => { e.stopPropagation(); adjustStock(p, -1); }}
+                        disabled={(p.inStock ?? 0) <= 0}
+                        title="Remove 1 unit"
+                        className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold hover:bg-red-100 hover:text-red-600 transition disabled:opacity-30 flex items-center justify-center"
+                      >−</button>
+                      <span className={`text-xs font-bold tabular-nums min-w-[24px] text-center ${
+                        (p.inStock ?? 0) <= 0 ? "text-red-600" : (p.inStock ?? 0) <= 3 ? "text-amber-600" : "text-slate-700"
+                      }`}>
+                        {p.inStock ?? 0}
+                      </span>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); adjustStock(p, 1); }}
+                        title="Add 1 unit"
+                        className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold hover:bg-emerald-100 hover:text-emerald-600 transition flex items-center justify-center"
+                      >+</button>
+                    </div>
                   </div>
+                  {(p.inStock ?? 0) <= 0 && (
+                    <div className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-red-600 bg-red-50 rounded px-2 py-1">
+                      <span>⚠</span> OUT OF STOCK — restock or mark hidden
+                    </div>
+                  )}
+                  {(p.inStock ?? 0) > 0 && (p.inStock ?? 0) <= 3 && (
+                    <div className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-50 rounded px-2 py-1">
+                      <span>⚡</span> LOW STOCK — only {p.inStock} left
+                    </div>
+                  )}
                 </div>
               </div>
             );

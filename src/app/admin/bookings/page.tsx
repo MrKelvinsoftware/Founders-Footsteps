@@ -233,7 +233,10 @@ export default function AdminBookingsPage() {
                 </div>
                 <div>
                   <p className={`text-[10px] uppercase tracking-widest font-semibold ${typeMeta[selected.type].accent.split(" ")[1]}`}>{typeMeta[selected.type].label}</p>
-                  <p className="font-display text-xl text-slate-900">#{selected.id.slice(0, 8)}</p>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-slate-500">Booking ID</p>
+                    <p className="font-mono text-lg font-bold text-slate-900 select-all">#{selected.id.slice(0, 10)}</p>
+                  </div>
                 </div>
               </div>
               <button onClick={() => setSelected(null)} className="p-2 hover:bg-slate-100 rounded-lg"><XCircle className="w-5 h-5 text-slate-500" /></button>
@@ -249,6 +252,9 @@ export default function AdminBookingsPage() {
                 <p className="text-xs uppercase tracking-widest text-slate-500 mb-1">Request details</p>
                 {Object.entries(selected.payload).map(([k, v]) => {
                   if (v === "" || v === null || v === undefined) return null;
+                  // Hide internal metadata and tracking fields — bookings are
+                  // identified by their booking ID, not a tracking number.
+                  if (k.startsWith("_") || ["trackingNumber","paymentRef","source","reference"].includes(k)) return null;
                   const formatVal = (item: unknown): string => {
                     if (item === null || item === undefined) return "";
                     if (typeof item === "object") {
@@ -278,7 +284,9 @@ export default function AdminBookingsPage() {
               <div>
                 <p className="text-xs uppercase tracking-widest text-slate-500 mb-2">Update status</p>
                 <div className="grid grid-cols-3 gap-2">
-                  {(["pending", "reviewed", "accepted", "shipped", "at_pickup", "out_for_delivery", "delivered", "completed", "rejected"] as SubmissionStatus[]).map((s) => (
+                  {/* Booking statuses only — shipping milestones belong to the
+                      shipment tracker, not to a service booking like catering. */}
+                  {(["pending", "reviewed", "accepted", "completed", "rejected"] as SubmissionStatus[]).map((s) => (
                     <button
                       key={s}
                       onClick={() => setStatus(selected.id, s)}
