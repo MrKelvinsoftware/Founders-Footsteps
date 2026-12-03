@@ -737,7 +737,39 @@ export default function LogisticsPage() {
             <button onClick={()=>{setDone(false);setShowCheckout(false);setQuote(null);setTrackingNo("");}} className="px-6 py-3 rounded-full bg-[#3B241A] text-white font-semibold">Done</button>
           </div>
         </div>)}
-    <PolicySection
+{/* ── Why ship with us ─────────────────────────────────────────────── */}
+      <section className="bg-white border-t border-slate-100">
+        <div className="container mx-auto px-4 py-16">
+          <div className="text-center mb-12 max-w-2xl mx-auto">
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-emerald-600 mb-3">Why ship with us</p>
+            <h2 className="font-display text-3xl md:text-4xl font-black text-slate-900 tracking-tight">Built to move cargo, not guess at it</h2>
+            <p className="text-slate-500 mt-3">Every quote is priced from the actual route and the live exchange rate — so the number you see before you pay is the number you pay.</p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { icon: MapPin, stat: "16 regions", title: "Real road distance", body: "Routes are priced from the actual road between towns — not a flat zone band — so short trips aren't overcharged and long ones aren't subsidised." },
+              { icon: Globe, stat: "Live FX", title: "Exchange-rate honesty", body: "International freight is quoted in US dollars and converted at the prevailing rate when you price it, so the figure never hides a currency gap." },
+              { icon: PackageCheck, stat: "Live countdown", title: "Route tracking + ETA", body: "Watch your shipment ink across the map as our team posts updates, with a countdown to arrival and an alert the moment anything changes." },
+              { icon: Shield, stat: "1.5% cover", title: "Proportional protection", body: "Insurance from 1.5% of declared value, and fragile handling scored across packaging, value and weight instead of a flat per-item penalty." },
+            ].map((f, i) => (
+              <div key={f.title} className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-emerald-300 hover:bg-white hover:shadow-[0_24px_50px_-24px_rgba(15,23,42,0.3)]">
+                <span className="absolute top-0 left-0 h-[3px] w-full origin-left scale-x-0 bg-gradient-to-r from-emerald-500 to-cyan-500 transition-transform duration-500 group-hover:scale-x-100" />
+                <div className="flex items-start justify-between mb-4">
+                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
+                    <f.icon className="w-6 h-6 text-emerald-600" />
+                  </span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-emerald-600 transition-colors">{String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 mb-1.5">{f.stat}</p>
+                <h3 className="font-bold text-slate-900 mb-2">{f.title}</h3>
+                <p className="text-sm text-slate-500 leading-relaxed">{f.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+          <PolicySection
         heading="How delivery pricing works"
         intro="Every quote is itemised before you confirm, so you never accept a total you haven't seen broken down."
         items={[
