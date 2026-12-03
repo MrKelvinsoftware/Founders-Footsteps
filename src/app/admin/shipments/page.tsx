@@ -176,8 +176,38 @@ export default function AdminShipmentsPage() {
         }),
       });
       const d = await res.json().catch(() => ({}));
-      if (d.ok) flash(`Notice live on the Logistics page: “${preset.label}”`);
-      else flash("Could not publish the notice — try again.");
+      if (!d.ok) {
+        flash("Could not publish the notice — try again.");
+        return;
+      }
+
+      // One click does two things: the notice goes live on the Logistics
+      // page AND a broadcast lands in every customer's inbox, so people who
+      // aren't currently on the site still get it.
+      let broadcast = false;
+      try {
+        const b = await adminFetch("/api/admin/inbox", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "broadcast",
+            title: preset.heading,
+            message: preset.body,
+            notificationType: "announcement",
+            priority: "normal",
+          }),
+        });
+        const bj = await b.json().catch(() => ({}));
+        broadcast = b.ok && !bj.error;
+      } catch {
+        /* page notice is already live — the broadcast is best-effort */
+      }
+
+      flash(
+        broadcast
+          ? `Published to the Logistics page and sent to customer inboxes: “${preset.label}”`
+          : `Live on the Logistics page (inbox broadcast unavailable): “${preset.label}”`,
+      );
     } catch {
       flash("Could not publish the notice — try again.");
     } finally {
