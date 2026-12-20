@@ -3,10 +3,11 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2, CheckCircle2, AlertCircle, Link2 } from "lucide-react";
 
-export default function ImageUpload({ value, onChange, label = "Image" }: {
+export default function ImageUpload({ value, onChange, label = "Image", hint }: {
   value: string;
   onChange: (url: string) => void;
   label?: string;
+  hint?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -42,6 +43,7 @@ export default function ImageUpload({ value, onChange, label = "Image" }: {
 
   return <div className="space-y-2">
     <label className="block text-xs font-semibold uppercase tracking-widest text-slate-700">{label}</label>
+    {hint && <p className="text-xs text-slate-500">{hint}</p>}
     {value ? <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
       <img src={value} alt="Selected image preview" className="h-40 w-full object-cover" />
       <button type="button" onClick={() => onChange("")} className="absolute right-2 top-2 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-red-600 shadow">Remove</button>
