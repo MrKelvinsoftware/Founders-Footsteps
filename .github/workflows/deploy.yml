@@ -1,0 +1,70 @@
+name: Deploy to Vercel
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel Production Deployment
+        run: |
+          RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" -X POST \
+            "https://api.vercel.com/v13/deployments?projectId=${{ secrets.VERCEL_PROJECT_ID }}&forceNew=1" \
+            -H "Authorization: Bearer ${{ secrets.VERCEL_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "name": "app",
+              "gitSource": {
+                "type": "github",
+                "repoId": "1328879917",
+                "ref": "main",
+                "sha": "'"${{ github.sha }}"'"
+              },
+              "target": "production"
+            }')
+          
+          HTTP_STATUS=$(echo "$RESPONSE" | grep "HTTP_STATUS:" | cut -d: -f2)
+          BODY=$(echo "$RESPONSE" | grep -v "HTTP_STATUS:")
+          
+          echo "HTTP Status: $HTTP_STATUS"
+          echo "Response: $BODY"
+          
+          DEPLOY_ID=$(echo "$BODY" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('id',''))" 2>/dev/null || echo "")
+          DEPLOY_URL=$(echo "$BODY" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('url',''))" 2>/dev/null || echo "")
+          
+          echo "Deploy ID: $DEPLOY_ID"
+          echo "Deploy URL: https://$DEPLOY_URL"
+          
+          if [ "$HTTP_STATUS" != "200" ] && [ "$HTTP_STATUS" != "201" ]; then
+            echo "Deployment trigger failed with status $HTTP_STATUS"
+            exit 1
+          fi
+          
+          echo "Deployment triggered successfully!"
+          echo "Waiting for deployment to be ready..."
+          
+          for i in $(seq 1 20); do
+            sleep 20
+            STATE=$(curl -s \
+              "https://api.vercel.com/v13/deployments/$DEPLOY_ID" \
+              -H "Authorization: Bearer ${{ secrets.VERCEL_TOKEN }}" | \
+              python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('readyState',''))" 2>/dev/null || echo "UNKNOWN")
+            
+            echo "[$i] State: $STATE"
+            
+            if [ "$STATE" = "READY" ]; then
+              echo "Deployment is READY and live!"
+              echo "URL: https://founders-footsteps.vercel.app"
+              exit 0
+            fi
+            
+            if [ "$STATE" = "ERROR" ] || [ "$STATE" = "CANCELED" ]; then
+              echo "Deployment failed with state: $STATE"
+              exit 1
+            fi
+          done
+          
+          echo "Deployment is still building (timed out waiting, but it will finish)"

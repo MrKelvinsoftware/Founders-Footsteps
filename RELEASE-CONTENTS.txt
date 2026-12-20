@@ -1,0 +1,9 @@
+Founders & Footsteps — Integrated Release Candidate
+
+This archive contains the complete project source, the additive database migration, environment template, and RELEASE-READINESS.md.
+
+Business model: one seller only — Founders & Footsteps, managed by admin. No vendor marketplace.
+
+Read RELEASE-READINESS.md before deploying. It includes required environment variables, safe Neon migration procedure, Paystack webhook and reservation-expiry configuration, staging acceptance tests, and explicit release gates.
+
+No live database changes were made while preparing this archive. No credentials should be committed. The final domain and verified email sender are not yet known, so configure them only after purchase/provider setup.
