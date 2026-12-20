@@ -10,8 +10,10 @@ import { getSubmissions, updateSubmissionStatus, type Submission, type Submissio
 
 const statusStyle: Record<SubmissionStatus, string> = {
   pending: "bg-amber-50 text-amber-700 border-amber-200",
+  payment_review: "bg-orange-50 text-orange-700 border-orange-200",
   reviewed: "bg-blue-50 text-blue-700 border-blue-200",
   accepted: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  processing: "bg-cyan-50 text-cyan-700 border-cyan-200",
   completed: "bg-slate-100 text-slate-700 border-slate-200",
   rejected: "bg-red-50 text-red-700 border-red-200",
   shipped: "bg-purple-50 text-purple-700 border-purple-200",
@@ -19,12 +21,16 @@ const statusStyle: Record<SubmissionStatus, string> = {
   out_for_delivery: "bg-orange-50 text-orange-700 border-orange-200",
   delivered: "bg-green-50 text-green-700 border-green-200",
   cancelled: "bg-red-100 text-red-700 border-red-300",
+  refund_pending: "bg-yellow-50 text-yellow-700 border-yellow-200",
+  refunded: "bg-slate-50 text-slate-500 border-slate-200",
 };
 
 const statusIcon: Record<SubmissionStatus, React.ReactNode> = {
   pending: <Clock className="w-3 h-3" />,
+  payment_review: <Clock className="w-3 h-3" />,
   reviewed: <Eye className="w-3 h-3" />,
   accepted: <CheckCircle2 className="w-3 h-3" />,
+  processing: <Clock className="w-3 h-3" />,
   completed: <CalendarCheck className="w-3 h-3" />,
   rejected: <XCircle className="w-3 h-3" />,
   shipped: <Truck className="w-3 h-3" />,
@@ -32,6 +38,8 @@ const statusIcon: Record<SubmissionStatus, React.ReactNode> = {
   out_for_delivery: <Truck className="w-3 h-3" />,
   delivered: <CheckCircle2 className="w-3 h-3" />,
   cancelled: <XCircle className="w-3 h-3" />,
+  refund_pending: <Clock className="w-3 h-3" />,
+  refunded: <CheckCircle2 className="w-3 h-3" />,
 };
 
 const typeMeta: Record<SubmissionType, { label: string; icon: React.ComponentType<{ className?: string }>; color: string; accent: string }> = {
