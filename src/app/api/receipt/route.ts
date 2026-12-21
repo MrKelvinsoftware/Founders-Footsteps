@@ -14,11 +14,13 @@ export async function POST(request: NextRequest) {
     }
     const body = await request.json() as Record<string, unknown>;
     const trackingNumber = typeof body.trackingNumber === "string" ? body.trackingNumber.trim().slice(0, 100) : "";
-    const type = typeof body.type === "string" ? body.type.trim().slice(0, 50) : "";
+    const type = (typeof body.type === "string" && (body.type === "order" || body.type === "booking"))
+      ? body.type as "order" | "booking"
+      : "order" as const;
     const customerName = typeof body.customerName === "string" ? body.customerName.trim().slice(0, 120) : "";
     const customerEmail = typeof body.customerEmail === "string" ? body.customerEmail.trim().toLowerCase() : "";
     const total = Number(body.total);
-    if (!trackingNumber || !type || !customerName || !Number.isFinite(total) || total <= 0 ||
+    if (!trackingNumber || !customerName || !Number.isFinite(total) || total <= 0 ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
       return NextResponse.json({ ok: false, error: "A valid reference, customer, email and total are required." }, { status: 400 });
     }
